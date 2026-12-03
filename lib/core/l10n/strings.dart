@@ -286,7 +286,6 @@ class S {
   String get gpsFailed => _t('تعذّر تحديد الموقع، جرّب اختيار مدينة', 'Could not get your location — try choosing a city');
   String get searchCity => _t('ابحث عن مدينة…', 'Search for a city…');
   String get searchCountry => _t('ابحث عن دولة…', 'Search for a country…');
-  String get noResults => _t('لا نتائج', 'No results');
   String citiesCount(int n_) => _t('${n(n_)} مدينة', '$n_ cities');
   String get calculation => _t('طريقة الحساب', 'Calculation method');
   String get calculationAuto => _t('تلقائي حسب الدولة', 'Automatic (by country)');
