@@ -94,7 +94,7 @@ class ExtrasRepository extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
-      data = await loadAssetInBackground(DataAssets.extras, parseExtras);
+      data = await loadAssetInBackground<ExtrasData?>(DataAssets.extras, parseExtras);
       status = data == null ? LoadStatus.empty : LoadStatus.ready;
     } catch (_) {
       status = LoadStatus.error;
