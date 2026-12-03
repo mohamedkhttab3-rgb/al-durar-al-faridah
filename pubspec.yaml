@@ -22,6 +22,10 @@ dependencies:
   share_plus: ^10.1.4                  # مشاركة النص والصورة
   path_provider: ^2.1.5
 
+# تثبيت نسخة متوافقة مع Flutter 3.24.5 (النسخ الأحدث من الحزمة تحتاج Flutter أحدث)
+dependency_overrides:
+  package_info_plus: 8.1.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
