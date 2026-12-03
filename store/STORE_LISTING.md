@@ -49,9 +49,11 @@
 • وضع ليلي ونهاري مريح للعين، وإمكانية تكبير الخط وتصغيره.
 • مشاركة أي آية أو ذكر أو حديث كبطاقة مصوّرة أنيقة عبر واتساب وتطبيقات التواصل.
 • إبقاء الشاشة مضاءة أثناء القراءة.
+• مواقيت الصلاة حسب موقعك أو مدينتك، مع الأذان عند دخول كل وقت.
+• التاريخ الهجري والميلادي في الواجهة الرئيسية.
 • يعمل دون إنترنت، وخالٍ تماماً من الإعلانات، ولا يجمع أي بيانات شخصية.
 
-نسأل الله أن يتقبّل هذا العمل، وأن يجعله صدقة جارية عن فريدة محمد خطاب، وأن يجزي كل من ساهم في نشره خير الجزاء.
+تطوير: محمد خطاب — للتواصل: mohamedkhttab3@gmail.com
 
 ---
 
@@ -89,9 +91,11 @@ Key features:
 🎨 Designed for comfort:
 • Dark and light modes, adjustable font size, and screen wake-lock while reading.
 • Share any verse, supplication or hadith as a beautifully designed image card.
+• Prayer times for your location or city, with the adhan at each prayer.
+• Hijri and Gregorian dates on the home screen.
 • Fully offline, no ads, and no personal data collected.
 
-Dedicated as an ongoing charity (Sadaqah Jariyah) for Farida Mohamed Khattab.
+Developed by Mohamed Khattab — contact: mohamedkhttab3@gmail.com
 
 ---
 

@@ -21,10 +21,15 @@ dependencies:
   flutter_timezone: ^3.0.1
   share_plus: ^10.1.4                  # مشاركة النص والصورة
   path_provider: ^2.1.5
+  # الموقع (GPS) لمواقيت الصلاة — نسخ مثبّتة لأنها المتوافقة مع Flutter 3.24.5
+  geolocator: 13.0.2
 
 # تثبيت نسخة متوافقة مع Flutter 3.24.5 (النسخ الأحدث من الحزمة تحتاج Flutter أحدث)
 dependency_overrides:
   package_info_plus: 8.1.1
+  geolocator_android: 4.6.1
+  geolocator_apple: 2.3.7
+  geolocator_platform_interface: 4.2.4
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +63,7 @@ flutter:
 
   assets:
     - assets/data/
+    - assets/sounds/
     # الصور المستخدمة داخل التطبيق فقط (بقية صور assets/images لأدوات توليد الأيقونة والشاشة الأصلية)
     - assets/images/brand_art.png
     - assets/images/app_icon_small.png

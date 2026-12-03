@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/l10n/strings.dart';
+import '../../core/services/share_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../core/widgets/ornaments.dart';
@@ -10,7 +11,7 @@ import '../azkar/data/azkar_repository.dart';
 import '../hadith/data/hadith_repository.dart';
 import '../quran/data/quran_repository.dart';
 
-/// عن تطبيق الدرر الفريدة: نبذة، مصادر البيانات الشرعية، الخصوصية، وعبارة الإهداء.
+/// عن تطبيق الدرر الفريدة: نبذة، مصادر البيانات الشرعية، الخصوصية، والمطوّر.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
@@ -78,6 +79,8 @@ class AboutScreen extends StatelessWidget {
                 if (quran.surahs.isNotEmpty)
                   t('المحتوى: ${s.n(quran.surahs.length)} سورة، ${s.n(quran.totalAyahs)} آية.',
                       'Content: ${quran.surahs.length} surahs, ${quran.totalAyahs} verses.'),
+                t('توزيع الكلمات على الأسطر والصفحات (604 صفحة × 15 سطراً) مطابق لمصحف المدينة المطبوع.',
+                    'Words are laid out on lines and pages (604 pages × 15 lines) exactly as in the printed Madinah Mushaf.'),
                 t('نص الآيات معروض كما ورد في ملف المجمع دون أي تعديل.',
                     'The verses are shown exactly as published by the Complex, unmodified.'),
               ],
@@ -110,6 +113,17 @@ class AboutScreen extends StatelessWidget {
               ],
             ),
             _Card(
+              icon: Icons.mosque_rounded,
+              title: t('مواقيت الصلاة والتقويم', 'Prayer times & calendar'),
+              lines: [
+                t('حساب المواقيت: مكتبة Adhan (رخصة MIT) بطرق الحساب المعتمدة (أم القرى، الهيئة المصرية، رابطة العالم الإسلامي، وغيرها).',
+                    'Prayer calculation: the Adhan library (MIT licence) with standard methods (Umm al-Qura, Egyptian, Muslim World League and others).'),
+                t('التاريخ الهجري: جدول تقويم أم القرى (عبر مكتبة hijridate، رخصة MIT).',
+                    'Hijri date: the Umm al-Qura calendar table (via the hijridate library, MIT licence).'),
+                t('قائمة المدن: GeoNames (رخصة CC BY 4.0).', 'City list: GeoNames (CC BY 4.0 licence).'),
+              ],
+            ),
+            _Card(
               icon: Icons.font_download_outlined,
               title: t('الخطوط', 'Fonts'),
               lines: [
@@ -126,27 +140,14 @@ class AboutScreen extends StatelessWidget {
                     'The app collects no personal data and needs no account or sign-in.'),
                 t('لا يتصل التطبيق بالإنترنت ولا يحتوي على إعلانات أو أدوات تتبّع.',
                     'The app does not connect to the internet and has no ads or trackers.'),
-                t('الإذن الوحيد الذي قد يُطلب هو إذن الإشعارات، وفقط عند تفعيلك تذكير الأذكار.',
-                    'The only permission it may ask for is notifications — and only when you turn on azkar reminders.'),
+                t('الأذونات تُطلب فقط عند الحاجة: الإشعارات (للتذكير والأذان)، والموقع (لحساب مواقيت الصلاة داخل جهازك فقط)، والمنبّهات الدقيقة (ليصل الأذان في وقته).',
+                    'Permissions are requested only when needed: notifications (reminders and adhan), location (prayer times, computed on your device only), and exact alarms (so the adhan arrives on time).'),
                 t('العلامات المرجعية والمفضلة وتقدّم الأذكار تُحفظ على جهازك فقط وتُحذف بحذف التطبيق.',
                     'Bookmarks, favorites and azkar progress are stored only on your device and are removed with the app.'),
               ],
             ),
-            if (AppInfo.contactEmail.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                t('للإبلاغ عن أي خطأ:', 'To report any error:'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
-              ),
-              SelectableText(
-                AppInfo.contactEmail,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: theme.colorScheme.primary),
-              ),
-            ],
-            const SizedBox(height: 24),
-            const _Dedication(),
+            const SizedBox(height: 8),
+            const _Developer(),
           ],
         ),
       ),
@@ -154,13 +155,14 @@ class AboutScreen extends StatelessWidget {
   }
 }
 
-/// عبارة الإهداء في أسفل الصفحة.
-class _Dedication extends StatelessWidget {
-  const _Dedication();
+/// بطاقة المطوّر وبريد التواصل في أسفل الصفحة.
+class _Developer extends StatelessWidget {
+  const _Developer();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final ar = s.isAr;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? AppColors.goldSoft : AppColors.emeraldDeep;
     return OrnateFrame(
@@ -169,35 +171,49 @@ class _Dedication extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            'صدقة جارية عن',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(fontFamily: AppFonts.reading, fontSize: 18, color: ink),
+            ar ? 'تطوير' : 'Developed by',
+            style: TextStyle(fontFamily: ar ? AppFonts.reading : null, fontSize: 17, color: ink),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'فريدة محمد خطاب',
-            textDirection: TextDirection.rtl,
+          Text(
+            ar ? AppInfo.developer : AppInfo.developerEn,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: AppFonts.reading,
-              fontSize: 28,
+              fontFamily: ar ? AppFonts.reading : null,
+              fontSize: ar ? 28 : 22,
               fontWeight: FontWeight.w700,
               color: AppColors.gold,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
           Text(
-            'نسألكم الدعاء',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(fontFamily: AppFonts.reading, fontSize: 17, color: ink),
+            ar ? 'للتواصل والإبلاغ عن أي خطأ:' : 'Contact and error reports:',
+            style: TextStyle(fontSize: 13.5, color: ink),
           ),
-          if (!s.isAr) ...[
-            const SizedBox(height: 10),
-            Text(
-              'An ongoing charity (Sadaqah Jariyah) for Farida Mohamed Khattab — please remember her in your prayers.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, height: 1.6, color: ink),
-            ),
-          ],
+          const SizedBox(height: 2),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.email_outlined, size: 18, color: ink),
+              const SizedBox(width: 6),
+              Flexible(
+                child: SelectableText(
+                  AppInfo.contactEmail,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ink),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          TextButton.icon(
+            onPressed: () async {
+              await ShareService.copy(AppInfo.contactEmail);
+              if (context.mounted) showSnack(context, ar ? 'تم نسخ البريد' : 'Email copied');
+            },
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: Text(ar ? 'نسخ البريد' : 'Copy email'),
+          ),
         ],
       ),
     );

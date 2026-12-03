@@ -58,6 +58,11 @@ class ArabicText {
     const map = {
       'ā': 'a', 'á': 'a', 'à': 'a', 'â': 'a', 'ī': 'i', 'í': 'i', 'ū': 'u', 'ú': 'u',
       'ḥ': 'h', 'ṣ': 's', 'ḍ': 'd', 'ṭ': 't', 'ẓ': 'z', 'ḏ': 'dh', 'ṯ': 'th', 'ġ': 'gh', 'š': 'sh',
+      // أسماء مدن بحروف لاتينية موسّعة (تركية، أوروبية، أفريقية…)
+      'ş': 's', 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ü': 'u', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+      'ñ': 'n', 'ß': 'ss', 'ø': 'o', 'å': 'a', 'ä': 'a', 'ã': 'a', 'ó': 'o', 'ô': 'o', 'ō': 'o', 'ń': 'n',
+      'ł': 'l', 'ž': 'z', 'č': 'c', 'ř': 'r', 'ē': 'e', 'ǧ': 'g', 'ḩ': 'h', 'ẖ': 'h',
+      'ì': 'i', 'î': 'i', 'ï': 'i', 'ò': 'o', 'ù': 'u', 'û': 'u', 'ý': 'y', 'ć': 'c', 'ś': 's', 'ź': 'z',
     };
     final b = StringBuffer();
     for (final ch in input.toLowerCase().split('')) {
@@ -67,6 +72,16 @@ class ArabicText {
       } else if (RegExp(r'[a-z0-9]').hasMatch(ch)) {
         b.write(ch);
       }
+    }
+    return b.toString();
+  }
+
+  /// يحوّل الأرقام الهندية (٠-٩) إلى لاتينية: ٣٠٫٥ ← 30.5
+  static String latinDigits(String input) {
+    final b = StringBuffer();
+    for (final ch in input.split('')) {
+      final i = _arabicDigits.indexOf(ch);
+      b.write(i >= 0 ? '$i' : (ch == '٫' ? '.' : ch));
     }
     return b.toString();
   }

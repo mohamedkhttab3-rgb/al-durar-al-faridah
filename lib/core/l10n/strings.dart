@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+import '../../features/prayer/prayer_logic.dart' show PrayerKind;
 import '../utils/arabic_text.dart';
+import '../utils/hijri_date.dart';
 
 /// نصوص الواجهة بالعربية والإنجليزية في مكان واحد.
 /// الاستخدام: `final s = S.of(context);` ثم `s.home` …
@@ -237,4 +239,93 @@ class S {
       _t('تذكير أذكار الصباح والمساء', 'Morning & evening reminders');
   String get aboutApp => _t('عن تطبيق الدرر الفريدة', 'About Al-Durar Al-Faridah');
   String get sourcesAndPrivacy => _t('المصادر الشرعية وسياسة الخصوصية', 'Sources and privacy policy');
+
+  // ───────────── التاريخ الهجري ─────────────
+  /// مثال: «٢٣ جمادى الآخرة ١٤٤٨ هـ» / «23 Jumada al-Akhirah 1448 AH».
+  String hijri(HijriDate h) => isAr
+      ? '${n(h.day)} ${h.monthName(true)} ${n(h.year)} هـ'
+      : '${h.day} ${h.monthName(false)} ${h.year} AH';
+  String get hijriAdjustTitle => _t('تعديل التاريخ الهجري', 'Hijri date adjustment');
+  String hijriAdjustValue(int d) => d == 0
+      ? _t('بلا تعديل (تقويم أم القرى)', 'No adjustment (Umm al-Qura)')
+      : _t('${d > 0 ? '+' : '−'}${n(d.abs())} يوم', '${d > 0 ? '+' : '−'}${d.abs()} day${d.abs() == 1 ? '' : 's'}');
+
+  // ───────────── مواقيت الصلاة ─────────────
+  String get prayerTimes => _t('مواقيت الصلاة', 'Prayer times');
+  String prayerName(PrayerKind k) => switch (k) {
+        PrayerKind.fajr => _t('الفجر', 'Fajr'),
+        PrayerKind.dhuhr => _t('الظهر', 'Dhuhr'),
+        PrayerKind.asr => _t('العصر', 'Asr'),
+        PrayerKind.maghrib => _t('المغرب', 'Maghrib'),
+        PrayerKind.isha => _t('العشاء', 'Isha'),
+      };
+  String get sunrise => _t('الشروق', 'Sunrise');
+  String get nextPrayerLabel => _t('الصلاة القادمة', 'Next prayer');
+  String nextIn(String duration) => _t('بعد $duration', 'in $duration');
+  String hoursMinutes(int h, int m) {
+    if (h == 0) return _t('${n(m)} دقيقة', '$m min');
+    if (m == 0) return _t('${n(h)} ساعة', '${h}h');
+    return _t('${n(h)} ساعة و${n(m)} دقيقة', '${h}h ${m}m');
+  }
+
+  String get setLocationPrompt => _t('حدّد موقعك لعرض مواقيت الصلاة', 'Set your location to see prayer times');
+  String get location => _t('الموقع', 'Location');
+  String get useMyLocation => _t('استخدم موقعي الحالي (GPS)', 'Use my current location (GPS)');
+  String get chooseCity => _t('اختيار مدينة', 'Choose a city');
+  String get enterCoordinates => _t('إدخال الإحداثيات', 'Enter coordinates');
+  String get latitude => _t('خط العرض', 'Latitude');
+  String get longitude => _t('خط الطول', 'Longitude');
+  String get locationName => _t('اسم المكان (اختياري)', 'Place name (optional)');
+  String get save => _t('حفظ', 'Save');
+  String get invalidCoordinates => _t('إحداثيات غير صالحة', 'Invalid coordinates');
+  String get locationSaved => _t('تم حفظ الموقع', 'Location saved');
+  String get gpsServiceOff => _t('خدمة الموقع (GPS) متوقفة في جهازك', 'Location services are turned off');
+  String get gpsDenied => _t('لم يُمنح إذن الموقع', 'Location permission was not granted');
+  String get gpsDeniedForever =>
+      _t('إذن الموقع مرفوض نهائياً؛ فعّله من إعدادات التطبيق', 'Location permission is blocked; enable it in app settings');
+  String get gpsFailed => _t('تعذّر تحديد الموقع، جرّب اختيار مدينة', 'Could not get your location — try choosing a city');
+  String get searchCity => _t('ابحث عن مدينة…', 'Search for a city…');
+  String get searchCountry => _t('ابحث عن دولة…', 'Search for a country…');
+  String get noResults => _t('لا نتائج', 'No results');
+  String citiesCount(int n_) => _t('${n(n_)} مدينة', '$n_ cities');
+  String get calculation => _t('طريقة الحساب', 'Calculation method');
+  String get calculationAuto => _t('تلقائي حسب الدولة', 'Automatic (by country)');
+  String get asrMadhab => _t('حساب العصر', 'Asr calculation');
+  String get madhabAuto => _t('تلقائي', 'Automatic');
+  String get madhabShafi => _t('الجمهور (ظل المثل)', 'Standard (Shafi‘i, Maliki, Hanbali)');
+  String get madhabHanafi => _t('الحنفي (ظل المثلين)', 'Hanafi');
+  String get usedMethod => _t('المستخدمة', 'In use');
+  String get timesNote => _t(
+      'الأوقات محسوبة فلكياً داخل الجهاز دون إنترنت، وتُعرض بتوقيت جهازك. قد تختلف دقيقة أو دقيقتين عن التقويم المحلي لبلدك، فاعتمد تقويم بلدك عند الاحتياط.',
+      'Times are calculated on your device without internet and shown in your device time zone. They may differ by a minute or two from your local calendar — follow your local authority when in doubt.');
+
+  // الأذان
+  String get adhanTitleSetting => _t('تنبيه الأذان', 'Adhan alert');
+  String get adhanSubtitle =>
+      _t('إشعار عند دخول وقت كل صلاة (يعمل دون إنترنت)', 'A notification at each prayer time (works offline)');
+  String get adhanSoundSetting => _t('تشغيل صوت الأذان', 'Play the adhan sound');
+  String get adhanSoundMissing => _t(
+      'ملف صوت الأذان غير مضمّن في هذه النسخة، فسيصدر إشعار بصوت النظام. (انظر README لإضافته)',
+      'The adhan recording is not bundled in this build, so the notification uses the system sound. (See README to add it.)');
+  String get adhanForPrayers => _t('الصلوات التي ينبَّه لها', 'Prayers to alert for');
+  String get adhanTest => _t('تجربة الإشعار الآن', 'Test the notification now');
+  String get adhanExactNeeded => _t(
+      'لتنبيهك في الدقيقة نفسها اسمح للتطبيق بـ«المنبّهات والتذكيرات» من إعدادات النظام.',
+      'To be alerted at the exact minute, allow “Alarms & reminders” for the app in system settings.');
+  String get adhanExactAllow => _t('السماح', 'Allow');
+  String get adhanChannel => _t('الأذان', 'Adhan');
+  String get adhanChannelDesc => _t('تنبيه دخول وقت الصلاة', 'Prayer time alerts');
+  String adhanTitle(String prayer) => _t('حان الآن وقت صلاة $prayer', 'It is time for $prayer prayer');
+  String adhanBody(String place) => place.isEmpty ? _t('حيّ على الصلاة', 'Hayya ‘ala as-salah') : _t('حسب توقيت $place', 'According to $place');
+  String get adhanTestTitle => _t('تجربة الأذان', 'Adhan test');
+  String get adhanTestBody => _t('هكذا سيظهر تنبيه الأذان.', 'This is how the adhan alert will appear.');
+  String get adhanEnabled => _t('تم تفعيل تنبيه الأذان', 'Adhan alerts are on');
+  String get adhanDisabled => _t('تم إيقاف تنبيه الأذان', 'Adhan alerts are off');
+  String get adhanNeedsLocation => _t('حدّد موقعك أولاً لتفعيل الأذان', 'Set your location first to enable the adhan');
+  String get todayPrayerTimes => _t('مواقيت اليوم', 'Today');
+  String get methodsSection => _t('طريقة الحساب والتقويم', 'Calculation & calendar');
+
+  // ───────────── المصحف ─────────────
+  String get goToPage => _t('الانتقال إلى صفحة', 'Go to page');
+  String get invalidPage => _t('رقم الصفحة بين ١ و٦٠٤', 'Page number must be between 1 and 604');
 }

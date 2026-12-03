@@ -4,6 +4,7 @@ import '../../../core/constants.dart';
 import '../../../core/data/load_status.dart';
 import '../../../core/services/storage.dart';
 import '../../../core/utils/arabic_text.dart';
+import 'mushaf_models.dart';
 import 'quran_models.dart';
 
 class QuranRepository extends ChangeNotifier {
@@ -11,10 +12,21 @@ class QuranRepository extends ChangeNotifier {
   String? error;
   List<Surah> surahs = const [];
 
+  /// صفحات المصحف الـ 604 بتوزيع الأسطر كما في مصحف المدينة المطبوع.
+  List<MushafPage> mushafPages = const [];
+  final Map<int, int> _juzByPage = {};
+
   Future<void> load() async {
     try {
       final result = await loadAssetInBackground(DataAssets.quran, parseQuran);
       surahs = result ?? const [];
+      _juzByPage.clear();
+      for (final s in surahs) {
+        for (final a in s.ayahs) {
+          _juzByPage.putIfAbsent(a.page, () => a.juz);
+        }
+      }
+      mushafPages = await loadAssetInBackground(DataAssets.mushafPages, parseMushaf) ?? const [];
       status = surahs.isEmpty ? LoadStatus.empty : LoadStatus.ready;
     } catch (e) {
       status = LoadStatus.error;
@@ -25,6 +37,16 @@ class QuranRepository extends ChangeNotifier {
 
   Surah? surah(int number) =>
       (number >= 1 && number <= surahs.length) ? surahs[number - 1] : null;
+
+  /// رقم الجزء للصفحة (1–604).
+  int juzOfPage(int page) => _juzByPage[page] ?? 1;
+
+  /// الآية (سورة + رقم) أو null.
+  Ayah? ayah(int surah, int number) {
+    final s = this.surah(surah);
+    if (s == null || number < 1 || number > s.ayahCount) return null;
+    return s.ayahs[number - 1];
+  }
 
   int get totalAyahs => surahs.fold(0, (sum, s) => sum + s.ayahCount);
 

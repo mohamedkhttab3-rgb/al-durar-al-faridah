@@ -41,6 +41,7 @@ Future<void> main() async {
   }
 
   _patchAndroidManifest();
+  _copyAdhanSound();
   _patchAndroidGradle();
   _patchIosInfoPlist();
   _patchIosAppDelegate();
@@ -74,6 +75,11 @@ void _patchAndroidManifest() {
   const permissions = [
     'android.permission.POST_NOTIFICATIONS',
     'android.permission.RECEIVE_BOOT_COMPLETED',
+    'android.permission.VIBRATE',
+    // مواقيت الصلاة: تحديد الموقع (GPS) ومنبّهات دقيقة للأذان
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.SCHEDULE_EXACT_ALARM',
   ];
   final missing = permissions.where((p) => !s.contains('"$p"')).toList();
   if (missing.isNotEmpty) {
@@ -147,6 +153,18 @@ void _patchAndroidGradle() {
   }
 }
 
+/// ينسخ assets/sounds/adhan.mp3 (إن وُجد) إلى مورد أندرويد res/raw ليكون صوت إشعار الأذان.
+void _copyAdhanSound() {
+  final src = File('assets/sounds/adhan.mp3');
+  if (!src.existsSync()) {
+    stdout.writeln('• لا يوجد assets/sounds/adhan.mp3 — سيستعمل الأذان صوت النظام');
+    return;
+  }
+  final dir = Directory('android/app/src/main/res/raw')..createSync(recursive: true);
+  src.copySync('${dir.path}/adhan.mp3');
+  stdout.writeln('✓ تم نسخ صوت الأذان إلى res/raw/adhan.mp3');
+}
+
 // ───────────────────────── iOS ─────────────────────────
 
 void _patchIosInfoPlist() {
@@ -161,6 +179,14 @@ void _patchIosInfoPlist() {
     RegExp(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)'),
     (m) => '${m.group(1)}$appName${m.group(2)}',
   );
+  if (!s.contains('NSLocationWhenInUseUsageDescription')) {
+    s = s.replaceFirst(
+      '</dict>\n</plist>',
+      '\t<key>NSLocationWhenInUseUsageDescription</key>\n'
+      '\t<string>يُستخدم موقعك لحساب مواقيت الصلاة داخل جهازك فقط ولا يُرسل إلى أي جهة. '
+      'Your location is used only on your device to calculate prayer times.</string>\n</dict>\n</plist>',
+    );
+  }
   if (s != original) {
     file.writeAsStringSync(s);
     stdout.writeln('✓ Info.plist');

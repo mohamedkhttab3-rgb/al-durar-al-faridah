@@ -1,0 +1,394 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/l10n/strings.dart';
+import '../../core/services/notification_service.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/hijri_date.dart';
+import '../../core/widgets/common_widgets.dart';
+import 'location_picker_screen.dart';
+import 'prayer_controller.dart';
+import 'prayer_logic.dart';
+
+/// مواقيت الصلاة: أوقات اليوم، الصلاة القادمة، الموقع، طريقة الحساب، وتنبيه الأذان.
+class PrayerScreen extends StatefulWidget {
+  const PrayerScreen({super.key});
+
+  @override
+  State<PrayerScreen> createState() => _PrayerScreenState();
+}
+
+class _PrayerScreenState extends State<PrayerScreen> {
+  Timer? _tick;
+  DateTime _now = DateTime.now();
+  bool _exactOk = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+    _checkExact();
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _checkExact() async {
+    final ok = await NotificationService.instance.canScheduleExact();
+    if (mounted) setState(() => _exactOk = ok);
+  }
+
+  String _time(DateTime t) => MaterialLocalizations.of(context)
+      .formatTimeOfDay(TimeOfDay.fromDateTime(t), alwaysUse24HourFormat: false);
+
+  void _openLocation() =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LocationPickerScreen()));
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = context.watch<PrayerController>();
+    final today = c.dayFor(_now);
+    final next = c.nextPrayer(_now);
+    final hijri = HijriDate.fromGregorian(_now, adjustDays: c.hijriAdjust);
+    final gregorian = MaterialLocalizations.of(context).formatFullDate(_now);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(s.prayerTimes)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        children: [
+          _HeaderCard(
+            place: c.hasLocation ? c.place : null,
+            gregorian: gregorian,
+            hijri: hijri == null ? null : s.hijri(hijri),
+            next: next,
+            now: _now,
+            onLocation: _openLocation,
+            timeText: _time,
+          ),
+          if (!c.hasLocation) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: cardDecoration(context, highlighted: true),
+              child: Column(
+                children: [
+                  Text(s.setLocationPrompt, textAlign: TextAlign.center),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: _openLocation,
+                    icon: const Icon(Icons.location_on_rounded),
+                    label: Text(s.location),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (today != null) ...[
+            SectionTitle(s.todayPrayerTimes),
+            Container(
+              decoration: cardDecoration(context),
+              child: Column(
+                children: [
+                  _row(context, s, c, icon: Icons.nights_stay_rounded, label: s.prayerName(PrayerKind.fajr),
+                      time: today.fajr, kind: PrayerKind.fajr, isNext: next?.kind == PrayerKind.fajr),
+                  const Divider(height: 1),
+                  _row(context, s, c, icon: Icons.wb_twilight_rounded, label: s.sunrise, time: today.sunrise,
+                      kind: null, isNext: next?.isSunrise == true),
+                  const Divider(height: 1),
+                  _row(context, s, c, icon: Icons.wb_sunny_rounded, label: s.prayerName(PrayerKind.dhuhr),
+                      time: today.dhuhr, kind: PrayerKind.dhuhr, isNext: next?.kind == PrayerKind.dhuhr),
+                  const Divider(height: 1),
+                  _row(context, s, c, icon: Icons.wb_sunny_outlined, label: s.prayerName(PrayerKind.asr),
+                      time: today.asr, kind: PrayerKind.asr, isNext: next?.kind == PrayerKind.asr),
+                  const Divider(height: 1),
+                  _row(context, s, c, icon: Icons.wb_twilight, label: s.prayerName(PrayerKind.maghrib),
+                      time: today.maghrib, kind: PrayerKind.maghrib, isNext: next?.kind == PrayerKind.maghrib),
+                  const Divider(height: 1),
+                  _row(context, s, c, icon: Icons.dark_mode_rounded, label: s.prayerName(PrayerKind.isha),
+                      time: today.isha, kind: PrayerKind.isha, isNext: next?.kind == PrayerKind.isha),
+                ],
+              ),
+            ),
+          ],
+          SectionTitle(s.adhanTitleSetting),
+          _AdhanCard(exactOk: _exactOk, onExactChanged: _checkExact),
+          SectionTitle(s.methodsSection),
+          _MethodCard(),
+          const SizedBox(height: 14),
+          Text(s.timesNote, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.7)),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    S s,
+    PrayerController c, {
+    required IconData icon,
+    required String label,
+    required DateTime time,
+    required PrayerKind? kind,
+    required bool isNext,
+  }) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      color: isNext ? AppColors.gold.withAlpha(28) : null,
+      child: ListTile(
+        leading: Icon(icon, color: isNext ? AppColors.gold : primary),
+        title: Text(label, style: TextStyle(fontWeight: isNext ? FontWeight.w800 : FontWeight.w600)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _time(time),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: isNext ? AppColors.gold : null),
+            ),
+            if (kind != null && c.adhanOn) ...[
+              const SizedBox(width: 4),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: s.adhanForPrayers,
+                icon: Icon(
+                  c.adhanPrayers.contains(kind) ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,
+                  color: c.adhanPrayers.contains(kind) ? AppColors.gold : null,
+                ),
+                onPressed: () => c.setAdhanPrayer(kind, !c.adhanPrayers.contains(kind)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderCard extends StatelessWidget {
+  const _HeaderCard({
+    required this.place,
+    required this.gregorian,
+    required this.hijri,
+    required this.next,
+    required this.now,
+    required this.onLocation,
+    required this.timeText,
+  });
+
+  final String? place;
+  final String gregorian;
+  final String? hijri;
+  final NextPrayer? next;
+  final DateTime now;
+  final VoidCallback onLocation;
+  final String Function(DateTime) timeText;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final n = next;
+    String title = s.nextPrayerLabel;
+    String? big;
+    String? remaining;
+    if (n != null) {
+      big = n.isSunrise ? s.sunrise : s.prayerName(n.kind!);
+      final diff = n.time.difference(now);
+      final mins = diff.inMinutes < 0 ? 0 : diff.inMinutes;
+      remaining = '${s.nextIn(s.hoursMinutes(mins ~/ 60, mins % 60))} • ${timeText(n.time)}';
+    }
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.emeraldDeep, AppColors.emerald],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.gold.withAlpha(120)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.location_on_rounded, color: AppColors.goldSoft, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  place ?? s.setLocationPrompt,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              TextButton(
+                onPressed: onLocation,
+                style: TextButton.styleFrom(foregroundColor: AppColors.goldSoft),
+                child: Text(place == null ? s.location : s.chooseCity),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(gregorian, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          if (hijri != null)
+            Text(hijri!, style: const TextStyle(color: AppColors.goldSoft, fontSize: 15, fontWeight: FontWeight.w700)),
+          if (big != null) ...[
+            const SizedBox(height: 14),
+            Text(title, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            Text(big, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
+            Text(remaining!, style: const TextStyle(color: AppColors.goldSoft, fontSize: 14)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AdhanCard extends StatelessWidget {
+  const _AdhanCard({required this.exactOk, required this.onExactChanged});
+
+  final bool exactOk;
+  final VoidCallback onExactChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = context.watch<PrayerController>();
+    final service = NotificationService.instance;
+    return Container(
+      decoration: cardDecoration(context),
+      child: Column(
+        children: [
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_active_rounded, color: AppColors.gold),
+            title: Text(s.adhanTitleSetting),
+            subtitle: Text(s.adhanSubtitle),
+            value: c.adhanOn,
+            onChanged: (v) async {
+              if (v && !c.hasLocation) {
+                showSnack(context, s.adhanNeedsLocation);
+                return;
+              }
+              final ok = await c.setAdhanOn(v);
+              if (!context.mounted) return;
+              if (!ok) {
+                showSnack(context, s.permissionDenied);
+              } else {
+                showSnack(context, v ? s.adhanEnabled : s.adhanDisabled);
+                onExactChanged();
+              }
+            },
+          ),
+          if (c.adhanOn) ...[
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.volume_up_rounded),
+              title: Text(s.adhanSoundSetting),
+              subtitle: service.adhanSoundBundled ? null : Text(s.adhanSoundMissing),
+              value: c.adhanSound,
+              onChanged: c.setAdhanSound,
+            ),
+            if (!exactOk) ...[
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.alarm_on_rounded, color: AppColors.gold),
+                title: Text(s.adhanExactNeeded, style: const TextStyle(fontSize: 13.5, height: 1.6)),
+                trailing: TextButton(
+                  onPressed: () async {
+                    await service.requestExactAlarms();
+                    await c.rescheduleAdhan();
+                    onExactChanged();
+                  },
+                  child: Text(s.adhanExactAllow),
+                ),
+              ),
+            ],
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.play_circle_outline_rounded),
+              title: Text(s.adhanTest),
+              onTap: () => service.showAdhanTest(withSound: c.adhanSound, t: s),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MethodCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = context.watch<PrayerController>();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.calculation, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          DropdownButtonFormField<String>(
+            value: c.methodKey,
+            isExpanded: true,
+            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+            items: [
+              DropdownMenuItem(
+                value: 'auto',
+                child: Text(
+                  '${s.calculationAuto} — ${c.effectiveMethod.label(s.isAr)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              for (final m in PrayerLogic.methods)
+                DropdownMenuItem(value: m.key, child: Text(m.label(s.isAr), overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (v) {
+              if (v != null) c.setMethod(v);
+            },
+          ),
+          const SizedBox(height: 14),
+          Text(s.asrMadhab, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          DropdownButtonFormField<String>(
+            value: c.madhabKey,
+            isExpanded: true,
+            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+            items: [
+              DropdownMenuItem(value: 'auto', child: Text(s.madhabAuto)),
+              DropdownMenuItem(value: 'shafi', child: Text(s.madhabShafi, overflow: TextOverflow.ellipsis)),
+              DropdownMenuItem(value: 'hanafi', child: Text(s.madhabHanafi)),
+            ],
+            onChanged: (v) {
+              if (v != null) c.setMadhab(v);
+            },
+          ),
+          const SizedBox(height: 14),
+          Text(s.hijriAdjustTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Row(
+            children: [
+              IconButton.filledTonal(
+                onPressed: c.hijriAdjust <= -2 ? null : () => c.setHijriAdjust(c.hijriAdjust - 1),
+                icon: const Icon(Icons.remove),
+              ),
+              Expanded(child: Center(child: Text(s.hijriAdjustValue(c.hijriAdjust)))),
+              IconButton.filledTonal(
+                onPressed: c.hijriAdjust >= 2 ? null : () => c.setHijriAdjust(c.hijriAdjust + 1),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

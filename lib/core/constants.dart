@@ -6,8 +6,10 @@ class AppInfo {
   static const nameEn = 'Al-Durar Al-Faridah';
   static const version = '1.0.0';
 
-  /// بريد التواصل للإبلاغ عن الأخطاء — ضع بريدك هنا ليظهر في صفحة «عن التطبيق».
-  static const contactEmail = '';
+  /// المطوّر وبريد التواصل (يظهران في صفحة «عن التطبيق»).
+  static const developer = 'محمد خطاب';
+  static const developerEn = 'Mohamed Khattab';
+  static const contactEmail = 'mohamedkhttab3@gmail.com';
 }
 
 /// مسارات ملفات البيانات داخل التطبيق.
@@ -17,4 +19,6 @@ class DataAssets {
   static const quran = 'assets/data/quran.json';
   static const azkar = 'assets/data/azkar.json';
   static const hadith = 'assets/data/hadith_1000.json';
+  static const mushafPages = 'assets/data/mushaf_pages.json';
+  static const cities = 'assets/data/cities.json';
 }

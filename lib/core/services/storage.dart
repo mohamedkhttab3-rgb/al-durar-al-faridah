@@ -76,6 +76,18 @@ class StorageKeys {
 
   static const hadithFavorites = 'hadith_favs';
 
+  // مواقيت الصلاة
+  static const prayerLat = 'pr_lat';
+  static const prayerLng = 'pr_lng';
+  static const prayerPlace = 'pr_place';
+  static const prayerCountry = 'pr_country';
+  static const prayerMethod = 'pr_method'; // 'auto' أو اسم طريقة الحساب
+  static const prayerMadhab = 'pr_madhab'; // 'auto' | 'shafi' | 'hanafi'
+  static const prayerAdhanOn = 'pr_adhan_on';
+  static const prayerAdhanSound = 'pr_adhan_sound';
+  static const prayerAdhanPrayers = 'pr_adhan_prayers'; // قائمة مفاتيح الصلوات المفعّلة
+  static const hijriAdjust = 'hijri_adjust';
+
   static const tasbihPhrases = 'tasbih_phrases';
   static const tasbihSelected = 'tasbih_selected';
   static const tasbihCount = 'tasbih_count';

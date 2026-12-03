@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -22,7 +23,17 @@ class ReminderSetting {
   int get minute => minutesOfDay % 60;
 }
 
-/// الإشعارات المحلية لتذكير أذكار الصباح والمساء (لا تحتاج إنترنت).
+/// حدث أذان واحد مجدول.
+class AdhanEvent {
+  const AdhanEvent({required this.id, required this.time, required this.title, required this.body});
+
+  final int id;
+  final DateTime time;
+  final String title;
+  final String body;
+}
+
+/// الإشعارات المحلية لتذكير أذكار الصباح والمساء وللأذان (لا تحتاج إنترنت).
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
@@ -32,8 +43,17 @@ class NotificationService {
   static const defaultMorning = 6 * 60; // 6:00 صباحاً
   static const defaultEvening = 17 * 60; // 5:00 مساءً
 
+  /// بداية معرّفات إشعارات الأذان (2000 فما فوق).
+  static const _adhanIdStart = 2000;
+
+  /// ملف صوت الأذان: يضعه المستخدم في assets/sounds/adhan.mp3 (انظر README).
+  static const adhanAsset = 'assets/sounds/adhan.mp3';
+
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  /// هل ملف صوت الأذان مضمّن في هذه النسخة؟
+  bool adhanSoundBundled = false;
 
   bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -58,6 +78,12 @@ class NotificationService {
       );
       await _plugin.initialize(settings);
       _ready = true;
+      try {
+        await rootBundle.load(adhanAsset);
+        adhanSoundBundled = Platform.isAndroid; // صوت الأذان المخصص مدعوم على أندرويد فقط
+      } catch (_) {
+        adhanSoundBundled = false;
+      }
       await applyAzkarReminders(); // إعادة الجدولة بعد التحديث أو إعادة التثبيت
     } catch (e) {
       debugPrint('NotificationService.init: $e');
@@ -141,6 +167,82 @@ class NotificationService {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time, // يتكرر يومياً في الوقت نفسه
+    );
+  }
+
+  // ───────────── الأذان ─────────────
+
+  /// هل يمكن جدولة منبّهات دقيقة (أندرويد 12+ يحتاج إذن «المنبّهات والتذكيرات»)؟
+  Future<bool> canScheduleExact() async {
+    if (!_ready || !Platform.isAndroid) return true;
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.canScheduleExactNotifications() ?? true;
+  }
+
+  /// يفتح شاشة إذن المنبّهات الدقيقة في إعدادات النظام (أندرويد 12+).
+  Future<bool> requestExactAlarms() async {
+    if (!_ready || !Platform.isAndroid) return true;
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.requestExactAlarmsPermission() ?? true;
+  }
+
+  NotificationDetails _adhanDetails(S t, {required bool withSound}) {
+    final custom = withSound && adhanSoundBundled;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        custom ? 'adhan_custom_v1' : 'adhan_default_v1',
+        t.adhanChannel,
+        channelDescription: t.adhanChannelDesc,
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: withSound,
+        sound: custom ? const RawResourceAndroidNotificationSound('adhan') : null,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        category: AndroidNotificationCategory.alarm,
+      ),
+      iOS: DarwinNotificationDetails(presentSound: withSound),
+    );
+  }
+
+  /// يستبدل كل إشعارات الأذان المجدولة بالقائمة [events] (قائمة فارغة = إلغاء الكل).
+  Future<void> scheduleAdhan(List<AdhanEvent> events, {required bool withSound, required S t}) async {
+    if (!_ready) return;
+    // المعرّفات المستعملة: 2000 + يوم×10 + رقم الصلاة (حتى 14 يوماً)
+    for (var id = _adhanIdStart; id < _adhanIdStart + 200; id++) {
+      await _plugin.cancel(id);
+    }
+    if (events.isEmpty) return;
+
+    final exact = await canScheduleExact();
+    final details = _adhanDetails(t, withSound: withSound);
+    final now = DateTime.now();
+    for (final e in events) {
+      if (!e.time.isAfter(now)) continue;
+      try {
+        await _plugin.zonedSchedule(
+          e.id,
+          e.title,
+          e.body,
+          tz.TZDateTime.from(e.time, tz.local),
+          details,
+          androidScheduleMode:
+              exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } catch (err) {
+        debugPrint('scheduleAdhan ${e.id}: $err');
+      }
+    }
+  }
+
+  /// إشعار فوري لتجربة صوت الأذان.
+  Future<void> showAdhanTest({required bool withSound, required S t}) async {
+    if (!_ready) return;
+    await _plugin.show(
+      _adhanIdStart + 900,
+      t.adhanTestTitle,
+      t.adhanTestBody,
+      _adhanDetails(t, withSound: withSound),
     );
   }
 }

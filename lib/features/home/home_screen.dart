@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/data/load_status.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/hijri_date.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../core/widgets/ornaments.dart';
 import '../about/about_screen.dart';
@@ -13,6 +16,8 @@ import '../azkar/screens/azkar_reader_screen.dart';
 import '../azkar/screens/reminder_settings_screen.dart';
 import '../hadith/data/hadith_repository.dart';
 import '../hadith/screens/hadith_detail_screen.dart';
+import '../prayer/prayer_controller.dart';
+import '../prayer/prayer_screen.dart';
 import '../quran/data/quran_repository.dart';
 import '../quran/screens/surah_reader_screen.dart';
 import '../settings/settings_screen.dart';
@@ -57,6 +62,8 @@ class HomeScreen extends StatelessWidget {
                       const _Header(),
                       const SizedBox(height: 18),
                       const _SectionsGrid(),
+                      _LightTitle(s.prayerTimes),
+                      const _NextPrayerCard(),
                       _LightTitle(s.continueReading),
                       const _ContinueReadingCard(),
                       _LightTitle(s.todaysAzkar),
@@ -89,6 +96,8 @@ class _Header extends StatelessWidget {
     final now = DateTime.now();
     final greeting = now.hour < 12 ? s.goodMorning : s.goodEvening;
     final date = MaterialLocalizations.of(context).formatFullDate(now);
+    final adjust = context.select<PrayerController, int>((c) => c.hijriAdjust);
+    final hijriDate = HijriDate.fromGregorian(now, adjustDays: adjust);
 
     return Column(
       children: [
@@ -124,10 +133,30 @@ class _Header extends StatelessWidget {
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: AppColors.gold.withAlpha(90)),
           ),
-          child: Text(
-            '$greeting • $date',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.goldSoft, fontSize: 13),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // التاريخ الميلادي
+              Text(
+                '$greeting • $date',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.goldSoft, fontSize: 13),
+              ),
+              // التاريخ الهجري تحته (تقويم أم القرى)
+              if (hijriDate != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    s.hijri(hijriDate),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.gold,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
@@ -241,6 +270,61 @@ class _LightTitle extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ───────────────────────── الصلاة القادمة ─────────────────────────
+
+class _NextPrayerCard extends StatefulWidget {
+  const _NextPrayerCard();
+
+  @override
+  State<_NextPrayerCard> createState() => _NextPrayerCardState();
+}
+
+class _NextPrayerCardState extends State<_NextPrayerCard> {
+  Timer? _tick;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = context.watch<PrayerController>();
+    final next = c.hasLocation ? c.nextPrayer(_now) : null;
+    if (next == null) {
+      return _HomeTile(
+        icon: Icons.mosque_rounded,
+        title: s.prayerTimes,
+        subtitle: s.setLocationPrompt,
+        onTap: () => _push(context, const PrayerScreen()),
+      );
+    }
+    final name = next.isSunrise ? s.sunrise : s.prayerName(next.kind!);
+    final mins = next.time.difference(_now).inMinutes.clamp(0, 100000).toInt();
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(next.time));
+    return _HomeTile(
+      icon: Icons.mosque_rounded,
+      title: '${s.nextPrayerLabel}: $name',
+      subtitle: '$time • ${s.nextIn(s.hoursMinutes(mins ~/ 60, mins % 60))} • ${c.place}',
+      trailing: c.adhanOn
+          ? const Icon(Icons.notifications_active_rounded, color: AppColors.gold)
+          : const Icon(Icons.chevron_right_rounded),
+      onTap: () => _push(context, const PrayerScreen()),
     );
   }
 }
