@@ -23,4 +23,5 @@ class DataAssets {
   static const cities = 'assets/data/cities.json';
   static const tafsir = 'assets/data/tafsir_muyassar.json';
   static const extras = 'assets/data/extras.json';
+  static const mushafV2 = 'assets/data/mushaf_v2.json';
 }

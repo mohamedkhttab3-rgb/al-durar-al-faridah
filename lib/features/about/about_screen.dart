@@ -79,8 +79,10 @@ class AboutScreen extends StatelessWidget {
                 if (quran.surahs.isNotEmpty)
                   t('المحتوى: ${s.n(quran.surahs.length)} سورة، ${s.n(quran.totalAyahs)} آية.',
                       'Content: ${quran.surahs.length} surahs, ${quran.totalAyahs} verses.'),
-                t('توزيع الكلمات على الأسطر والصفحات (604 صفحة × 15 سطراً) مطابق لمصحف المدينة المطبوع.',
-                    'Words are laid out on lines and pages (604 pages × 15 lines) exactly as in the printed Madinah Mushaf.'),
+                t('المصحف معروض بخطوط صفحات مصحف المدينة من مجمع الملك فهد (QCF V2)، فكل صفحة بالرسم العثماني وخط عثمان طه كما في الطبعة المطبوعة، 604 صفحات × 15 سطراً.',
+                    'The Mushaf is drawn with the King Fahd Complex Madinah page fonts (QCF V2): every page in the Uthmani script and Uthman Taha hand exactly as printed, 604 pages × 15 lines.'),
+                t('بالأحمر: لفظ الجلالة، واسما «الرحمن» و«الرحيم»، ولفظ «الرب» حيث يُراد به الله تعالى (ويُستثنى ما أُريد به غيره كـ«إنه ربي أحسن مثواي» و«أنا ربكم الأعلى»، بحسب التفسير الميسر).',
+                    'In red: the name of Allah, ar-Rahman and ar-Rahim, and “Rabb” where it refers to Allah (excluding places where it refers to others, e.g. 12:23 and 79:24, per Tafsir al-Muyassar).'),
                 t('نص الآيات معروض كما ورد في ملف المجمع دون أي تعديل.',
                     'The verses are shown exactly as published by the Complex, unmodified.'),
               ],

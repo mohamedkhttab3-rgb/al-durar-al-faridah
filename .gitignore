@@ -14,3 +14,6 @@ ios/
 *.apk
 *.ipa
 build.log
+
+# خطوط صفحات المصحف تُنزَّل أثناء البناء
+assets/fonts/qcf2/*.ttf

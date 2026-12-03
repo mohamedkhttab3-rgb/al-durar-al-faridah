@@ -16,6 +16,7 @@ import '../data/quran_repository.dart';
 import '../utils/jalalah_highlighter.dart';
 import '../widgets/mushaf_frame.dart';
 import '../widgets/mushaf_page_view.dart';
+import '../widgets/mushaf_v2_page_view.dart';
 import '../widgets/tafsir_sheet.dart';
 
 /// قارئ المصحف: صفحات مصحف المدينة (604 صفحة × 15 سطراً) بنفس توزيع الكلمات على الأسطر
@@ -59,7 +60,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     var start = 1;
     if (surah != null) {
       final ayah = (widget.initialAyah ?? 1).clamp(1, surah.ayahCount).toInt();
-      start = surah.ayahs[ayah - 1].page;
+      start = repo.pageOfAyah(surah.number, ayah);
       if (widget.highlightInitial) _highlight = (surah.number, ayah);
       // فتح السورة يُعدّ موضع قراءة (إلا عند القدوم من البحث للاطلاع).
       if (!widget.highlightInitial) repo.saveLastRead(surah.number, ayah);
@@ -81,9 +82,9 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     if (!_userSwiped) return;
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 800), () {
-      if (!mounted || repo.mushafPages.length < _page) return;
-      final seg = repo.mushafPages[_page - 1].firstSegment;
-      if (seg != null) repo.saveLastRead(seg.surah, seg.ayah);
+      if (!mounted) return;
+      final first = repo.firstAyahOfPage(_page);
+      if (first != null) repo.saveLastRead(first.$1, first.$2);
     });
   }
 
@@ -129,10 +130,10 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   }
 
   void _jumpToBookmark(QuranPosition mark) {
-    final ayah = context.read<QuranRepository>().ayah(mark.surah, mark.ayah);
-    if (ayah == null) return;
+    final repo = context.read<QuranRepository>();
+    if (repo.ayah(mark.surah, mark.ayah) == null) return;
     setState(() => _highlight = (mark.surah, mark.ayah));
-    _jumpToPage(ayah.page);
+    _jumpToPage(repo.pageOfAyah(mark.surah, mark.ayah));
   }
 
   // ───────────── قائمة الضغط المطوّل ─────────────
@@ -238,8 +239,15 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
 
     final mark = repo.bookmark;
     final bookmarkKey = mark == null ? null : (mark.surah, mark.ayah);
-    final pageData = repo.mushafPages[_page - 1];
-    final titleSurah = repo.surah(pageData.surahs.isEmpty ? _surah!.number : pageData.surahs.first) ?? _surah!;
+    final onPage = repo.surahsOnPage(_page);
+    final titleSurah = repo.surah(onPage.isEmpty ? _surah!.number : onPage.first) ?? _surah!;
+    final v2 = repo.mushafV2;
+    void onTap(int surah, int ayah) {
+      setState(() => _selected = (surah, ayah));
+      showTafsirSheet(context, surah: surah, ayah: ayah).whenComplete(() {
+        if (mounted) setState(() => _selected = null);
+      });
+    }
 
     return KeepAwake(
       child: Scaffold(
@@ -279,24 +287,35 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
               controller: _pages,
               itemCount: 604,
               onPageChanged: _onPageChanged,
-              itemBuilder: (context, index) => MushafPageView(
-                key: ValueKey<int>(index),
-                page: repo.mushafPages[index],
-                repo: repo,
-                isAr: s.isAr,
-                fontScale: settings.fontScale,
-                highlightJalalah: settings.highlightJalalah,
-                selected: _selected,
-                highlight: _highlight,
-                bookmark: bookmarkKey,
-                onLongPress: _onAyahLongPress,
-                onTap: (surah, ayah) {
-                  setState(() => _selected = (surah, ayah));
-                  showTafsirSheet(context, surah: surah, ayah: ayah).whenComplete(() {
-                    if (mounted) setState(() => _selected = null);
-                  });
-                },
-              ),
+              // مصحف المدينة بخطوط صفحاته المطبوعة إن توفرت، وإلا الخط الرقمي بنفس توزيع الأسطر.
+              itemBuilder: (context, index) => v2 != null
+                  ? MushafV2PageView(
+                      key: ValueKey<String>('v2-$index'),
+                      pageNumber: index + 1,
+                      data: v2,
+                      repo: repo,
+                      isAr: s.isAr,
+                      fontScale: settings.fontScale,
+                      colorNames: settings.highlightJalalah,
+                      selected: _selected,
+                      highlight: _highlight,
+                      bookmark: bookmarkKey,
+                      onTap: onTap,
+                      onLongPress: _onAyahLongPress,
+                    )
+                  : MushafPageView(
+                      key: ValueKey<int>(index),
+                      page: repo.mushafPages[index],
+                      repo: repo,
+                      isAr: s.isAr,
+                      fontScale: settings.fontScale,
+                      highlightJalalah: settings.highlightJalalah,
+                      selected: _selected,
+                      highlight: _highlight,
+                      bookmark: bookmarkKey,
+                      onLongPress: _onAyahLongPress,
+                      onTap: onTap,
+                    ),
             ),
           ),
         ),

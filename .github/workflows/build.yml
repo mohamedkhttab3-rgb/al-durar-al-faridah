@@ -37,6 +37,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      - name: Mushaf page fonts (KFGQPC QCF V2)
+        run: bash tools/fetch_qcf_fonts.sh 2>&1 | tee -a build.log
+
       - name: Get packages
         run: flutter pub get 2>&1 | tee -a build.log
 
@@ -95,6 +98,9 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+
+      - name: Mushaf page fonts (KFGQPC QCF V2)
+        run: bash tools/fetch_qcf_fonts.sh 2>&1 | tee -a build.log
 
       - name: Get packages
         run: flutter pub get 2>&1 | tee -a build.log

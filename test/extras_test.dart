@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:al_durar_al_faridah/features/extras/extras_repository.dart';
 import 'package:al_durar_al_faridah/features/azkar/data/azkar_models.dart';
+import 'package:al_durar_al_faridah/features/quran/data/mushaf_v2.dart';
 import 'package:al_durar_al_faridah/features/quran/data/quran_models.dart';
 
 void main() {
@@ -60,5 +61,39 @@ void main() {
         }
       }
     }
+  });
+
+  test('مصحف المدينة (QCF V2): 604 صفحات، كل الآيات، والتلوين بالأحمر مع الاستثناءات', () {
+    final v2 = parseMushafV2(File('assets/data/mushaf_v2.json').readAsStringSync())!;
+    expect(v2.pages.length, 604);
+    final seen = <(int, int)>{};
+    var red = 0;
+    final redBy = <(int, int), int>{};
+    for (var p = 0; p < 604; p++) {
+      expect(v2.pages[p].length, p < 2 ? 8 : 15, reason: 'صفحة ${p + 1}');
+      for (final l in v2.pages[p]) {
+        for (final w in l.words) {
+          seen.add((w.surah, w.ayah));
+          if (w.red) {
+            red++;
+            redBy[(w.surah, w.ayah)] = (redBy[(w.surah, w.ayah)] ?? 0) + 1;
+          }
+        }
+      }
+    }
+    expect(seen.length, 6236);
+    expect(red, 2704 + 91 + 959);
+    // الكهف 294: «ربنا ءاتنا» (18:10) و«بربهم» (18:13) و«ربنا رب» (18:14) ملوّنة
+    expect(redBy[(18, 10)], 1);
+    expect(redBy[(18, 13)], 1);
+    expect(redBy[(18, 14)], 2);
+    // «إنه ربي أحسن مثواي» (12:23) = العزيز: «الله» فقط ملوّن في «معاذ الله»
+    expect(redBy[(12, 23)], 1);
+    // «أنا ربكم الأعلى» (79:24) من قول فرعون: غير ملوّن
+    expect(redBy[(79, 24)], isNull);
+    // صفحات بداية الآيات
+    expect(v2.pageOf(1, 1), 1);
+    expect(v2.pageOf(18, 1), 293);
+    expect(v2.pageOf(114, 6), 604);
   });
 }

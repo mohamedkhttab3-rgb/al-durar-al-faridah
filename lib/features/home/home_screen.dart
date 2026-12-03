@@ -354,7 +354,7 @@ class _ContinueReadingCard extends StatelessWidget {
     final pos = quran.lastRead;
     final surah = quran.surah(pos?.surah ?? 1)!;
     final ayah = (pos?.ayah ?? 1).clamp(1, surah.ayahCount).toInt();
-    final page = surah.ayahs[ayah - 1].page;
+    final page = quran.pageOfAyah(surah.number, ayah);
 
     return _HomeTile(
       icon: Icons.auto_stories_rounded,

@@ -184,7 +184,7 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
     final s = S.of(context);
     final surah = repo.surah(last?.surah ?? 1)!;
     final ayahNo = (last?.ayah ?? 1).clamp(1, surah.ayahCount).toInt();
-    final page = surah.ayahs[ayahNo - 1].page;
+    final page = repo.pageOfAyah(surah.number, ayahNo);
 
     return InkWell(
       borderRadius: BorderRadius.circular(20),
