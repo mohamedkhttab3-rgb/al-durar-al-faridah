@@ -15,7 +15,7 @@ dependencies:
   provider: ^6.1.2                     # إدارة الحالة
   hive_flutter: ^1.1.0                 # قاعدة بيانات محلية (الإعدادات، العلامات، المفضلة، تقدم الأذكار)
   scrollable_positioned_list: ^0.3.8   # القفز إلى آية/ذكر محدد مع بناء العناصر عند التمرير فقط
-  wakelock_plus: ^1.2.8                # إبقاء الشاشة مضاءة أثناء القراءة
+  wakelock_plus: 1.2.8                  # إبقاء الشاشة مضاءة أثناء القراءة
   flutter_local_notifications: ^17.2.4 # تذكير أذكار الصباح والمساء
   timezone: ^0.9.4
   flutter_timezone: ^3.0.1
