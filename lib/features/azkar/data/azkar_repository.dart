@@ -4,6 +4,7 @@ import '../../../core/constants.dart';
 import '../../../core/data/load_status.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/services/storage.dart';
+import '../../../core/utils/arabic_text.dart';
 import 'azkar_models.dart';
 
 /// «جلسة أذكار»: باب من حصن المسلم يُقرأ بعدّاد مستقل يُحفظ يومياً.
@@ -135,6 +136,96 @@ class AzkarRepository extends ChangeNotifier {
     await Storage.remove(StorageKeys.azkarProgressDate(s.key));
     await Storage.remove(StorageKeys.azkarProgress(s.key));
     notifyListeners();
+  }
+
+  // ───────────── المفضلة ─────────────
+
+  Set<String> _favChapters = {};
+  Set<String> _favItems = {};
+  bool _favLoaded = false;
+
+  void _ensureFav() {
+    if (_favLoaded) return;
+    _favChapters = Storage.getStringList(StorageKeys.azkarFavChapters).toSet();
+    _favItems = Storage.getStringList(StorageKeys.azkarFavItems).toSet();
+    _favLoaded = true;
+  }
+
+  static String itemKey(ZikrCategory c, int index) => '${c.id}:$index';
+
+  bool isFavChapter(ZikrCategory c) {
+    _ensureFav();
+    return _favChapters.contains('${c.id}');
+  }
+
+  bool isFavItem(ZikrCategory c, int index) {
+    _ensureFav();
+    return _favItems.contains(itemKey(c, index));
+  }
+
+  Future<void> toggleFavChapter(ZikrCategory c) async {
+    _ensureFav();
+    final k = '${c.id}';
+    _favChapters.contains(k) ? _favChapters.remove(k) : _favChapters.add(k);
+    await Storage.put(StorageKeys.azkarFavChapters, _favChapters.toList());
+    notifyListeners();
+  }
+
+  Future<void> toggleFavItem(ZikrCategory c, int index) async {
+    _ensureFav();
+    final k = itemKey(c, index);
+    _favItems.contains(k) ? _favItems.remove(k) : _favItems.add(k);
+    await Storage.put(StorageKeys.azkarFavItems, _favItems.toList());
+    notifyListeners();
+  }
+
+  List<ZikrCategory> get favoriteChapters {
+    _ensureFav();
+    return categories.where((c) => _favChapters.contains('${c.id}')).toList();
+  }
+
+  /// الأذكار المفضلة: (الباب، ترتيب الذكر).
+  List<(ZikrCategory, int)> get favoriteItems {
+    _ensureFav();
+    final out = <(ZikrCategory, int)>[];
+    for (final c in categories) {
+      for (var i = 0; i < c.items.length; i++) {
+        if (_favItems.contains(itemKey(c, i))) out.add((c, i));
+      }
+    }
+    return out;
+  }
+
+  // ───────────── البحث ─────────────
+
+  List<String>? _normTexts;
+
+  /// أبواب يطابق عنوانها البحث، وأذكار يطابق نصها البحث (مع تجاهل التشكيل وتوحيد الهمزات).
+  ({List<ZikrCategory> chapters, List<(ZikrCategory, int)> items}) search(String query) {
+    final q = ArabicText.normalize(query.trim());
+    final qEn = query.trim().toLowerCase();
+    if (q.isEmpty && qEn.isEmpty) return (chapters: const [], items: const []);
+    final chapters = categories
+        .where((c) => (q.isNotEmpty && ArabicText.normalize(c.title).contains(q)) ||
+            (qEn.isNotEmpty && c.titleEn.toLowerCase().contains(qEn)))
+        .toList();
+    final texts = _normTexts ??= [
+      for (final c in categories)
+        for (final z in c.items) ArabicText.normalize(z.text)
+    ];
+    final items = <(ZikrCategory, int)>[];
+    var k = 0;
+    for (final c in categories) {
+      for (var i = 0; i < c.items.length; i++, k++) {
+        if (q.length >= 2 && texts[k].contains(q)) {
+          items.add((c, i));
+        } else if (qEn.length >= 3 && c.items[i].textEn.toLowerCase().contains(qEn)) {
+          items.add((c, i));
+        }
+        if (items.length >= 60) break;
+      }
+    }
+    return (chapters: chapters, items: items);
   }
 
   /// نسبة الإنجاز اليوم (0..1).

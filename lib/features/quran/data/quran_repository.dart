@@ -38,6 +38,52 @@ class QuranRepository extends ChangeNotifier {
   Surah? surah(int number) =>
       (number >= 1 && number <= surahs.length) ? surahs[number - 1] : null;
 
+  // ───────────── التفسير الميسر (يُحمَّل عند أول طلب) ─────────────
+  List<List<String>>? _tafsir;
+  Future<List<List<String>>>? _tafsirLoading;
+
+  static List<List<String>> _parseTafsir(String raw) {
+    final decoded = jsonDecodeTolerant(raw);
+    final list = decoded is Map ? decoded['surahs'] : decoded;
+    if (list is! List) return const [];
+    return [
+      for (final s in list) List<String>.unmodifiable((s as List).map((e) => e.toString())),
+    ];
+  }
+
+  Future<List<List<String>>> loadTafsir() {
+    final ready = _tafsir;
+    if (ready != null) return Future.value(ready);
+    return _tafsirLoading ??= loadAssetInBackground(DataAssets.tafsir, _parseTafsir).then((v) {
+      _tafsir = v ?? const [];
+      return _tafsir!;
+    });
+  }
+
+  /// تفسير آية (null إن لم يُحمَّل أو لم يوجد).
+  String? tafsirOf(int surah, int ayah) {
+    final t = _tafsir;
+    if (t == null || surah < 1 || surah > t.length) return null;
+    final list = t[surah - 1];
+    if (ayah < 1 || ayah > list.length) return null;
+    return list[ayah - 1];
+  }
+
+  /// مدى الآيات التي يشترك فيها التفسير نفسه (التفسير الميسر يجمع أحياناً آيتين أو أكثر).
+  (int, int) tafsirRange(int surah, int ayah) {
+    final text = tafsirOf(surah, ayah);
+    if (text == null) return (ayah, ayah);
+    var from = ayah;
+    var to = ayah;
+    while (from > 1 && tafsirOf(surah, from - 1) == text) {
+      from--;
+    }
+    while (tafsirOf(surah, to + 1) == text) {
+      to++;
+    }
+    return (from, to);
+  }
+
   /// رقم الجزء للصفحة (1–604).
   int juzOfPage(int page) => _juzByPage[page] ?? 1;
 

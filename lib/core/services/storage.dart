@@ -88,6 +88,10 @@ class StorageKeys {
   static const prayerAdhanPrayers = 'pr_adhan_prayers'; // قائمة مفاتيح الصلوات المفعّلة
   static const hijriAdjust = 'hijri_adjust';
 
+  // مفضلة الأذكار: أبواب ('رقم الباب') وأذكار ('رقم الباب:ترتيب الذكر')
+  static const azkarFavChapters = 'azkar_fav_ch';
+  static const azkarFavItems = 'azkar_fav_items';
+
   static const tasbihPhrases = 'tasbih_phrases';
   static const tasbihSelected = 'tasbih_selected';
   static const tasbihCount = 'tasbih_count';

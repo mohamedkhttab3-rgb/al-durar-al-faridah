@@ -23,6 +23,8 @@ dependencies:
   path_provider: ^2.1.5
   # الموقع (GPS) لمواقيت الصلاة — نسخ مثبّتة لأنها المتوافقة مع Flutter 3.24.5
   geolocator: 13.0.2
+  # حسّاسا المغناطيس والتسارع لبوصلة القبلة — نسخة مثبّتة متوافقة مع Flutter 3.24.5
+  sensors_plus: 6.0.1
 
 # تثبيت نسخة متوافقة مع Flutter 3.24.5 (النسخ الأحدث من الحزمة تحتاج Flutter أحدث)
 dependency_overrides:

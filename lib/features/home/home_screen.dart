@@ -10,14 +10,14 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/hijri_date.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../core/widgets/ornaments.dart';
-import '../about/about_screen.dart';
 import '../azkar/data/azkar_repository.dart';
 import '../azkar/screens/azkar_reader_screen.dart';
-import '../azkar/screens/reminder_settings_screen.dart';
 import '../hadith/data/hadith_repository.dart';
 import '../hadith/screens/hadith_detail_screen.dart';
 import '../prayer/prayer_controller.dart';
 import '../prayer/prayer_screen.dart';
+import '../qibla/qibla_screen.dart';
+import '../extras/extras_screens.dart';
 import '../quran/data/quran_repository.dart';
 import '../quran/screens/surah_reader_screen.dart';
 import '../settings/settings_screen.dart';
@@ -177,12 +177,15 @@ class _SectionsGrid extends StatelessWidget {
       _Tile(Icons.menu_book_rounded, s.quran, () => shell.go(AppTab.quran)),
       _Tile(Icons.wb_twilight_rounded, s.azkar, () => shell.go(AppTab.azkar)),
       _Tile(Icons.format_quote_rounded, s.hadith, () => shell.go(AppTab.hadith)),
+      _Tile(Icons.mosque_rounded, s.prayerTimes, () => _push(context, const PrayerScreen())),
+      _Tile(Icons.explore_rounded, s.qiblaTitle, () => _push(context, const QiblaScreen())),
+      _Tile(Icons.volunteer_activism_rounded, s.duasTitle, () => _push(context, const DuasScreen())),
+      _Tile(Icons.auto_awesome_rounded, s.namesTitle, () => _push(context, const NamesOfAllahScreen())),
+      _Tile(Icons.flight_takeoff_rounded, s.hajjTitle, () => _push(context, const HajjScreen())),
       _Tile(Icons.touch_app_rounded, s.tasbih, () => _push(context, const TasbihScreen())),
-      _Tile(Icons.notifications_active_outlined, s.reminders,
-          () => _push(context, const ReminderSettingsScreen())),
-      _Tile(Icons.info_outline_rounded, s.about, () => _push(context, const AboutScreen())),
     ];
-    final columns = MediaQuery.sizeOf(context).width >= 600 ? 3 : 2;
+    // 9 أقسام: 3 أعمدة (تذكير الأذكار من شاشة الأذكار، و«عن التطبيق» من الإعدادات)
+    final columns = MediaQuery.sizeOf(context).width >= 600 ? 5 : 3;
 
     return GridView.count(
       crossAxisCount: columns,
@@ -191,7 +194,7 @@ class _SectionsGrid extends StatelessWidget {
       padding: EdgeInsets.zero,
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      childAspectRatio: 1.5,
+      childAspectRatio: 1.05,
       children: [for (final t in tiles) _TileView(t)],
     );
   }
@@ -233,7 +236,8 @@ class _TileView extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               tile.label,
-              maxLines: 1,
+              maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.w700,

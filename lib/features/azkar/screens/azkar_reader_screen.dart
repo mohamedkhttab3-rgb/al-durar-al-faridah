@@ -17,9 +17,12 @@ import '../data/azkar_repository.dart';
 /// شاشة قراءة وتكرار الأذكار: بطاقة لكل ذكر وعدّاد ينقص بالضغط،
 /// مع اهتزاز خفيف، وانتقال تلقائي للذكر التالي، وحفظ التقدم اليومي.
 class AzkarReaderScreen extends StatefulWidget {
-  const AzkarReaderScreen({super.key, required this.session});
+  const AzkarReaderScreen({super.key, required this.session, this.initialIndex});
 
   final AzkarSession session;
+
+  /// الذكر الذي يُفتح عنده (من البحث أو المفضلة).
+  final int? initialIndex;
 
   @override
   State<AzkarReaderScreen> createState() => _AzkarReaderScreenState();
@@ -179,6 +182,9 @@ class _AzkarReaderScreenState extends State<AzkarReaderScreen> {
               Expanded(
                 child: ScrollablePositionedList.builder(
                   itemScrollController: _scroll,
+                  initialScrollIndex: widget.initialIndex == null
+                      ? 0
+                      : (widget.initialIndex! + _offset).clamp(0, total + _offset - 1).toInt(),
                   itemCount: total + _offset,
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                   itemBuilder: (context, index) {
@@ -194,6 +200,14 @@ class _AzkarReaderScreenState extends State<AzkarReaderScreen> {
                         remaining: _remaining[i],
                         fontScale: scale,
                         onTap: () => _tap(i),
+                        favorite: context.watch<AzkarRepository>().isFavItem(widget.session.category, i),
+                        onFavorite: () async {
+                          final repo = context.read<AzkarRepository>();
+                          await repo.toggleFavItem(widget.session.category, i);
+                          if (!mounted) return;
+                          showSnack(this.context,
+                              repo.isFavItem(widget.session.category, i) ? s.addedToFavorites : s.removedFromFavorites);
+                        },
                         onCopy: () async {
                           await ShareService.copy(_shareText(z, s));
                           if (mounted) showSnack(this.context, s.zikrCopied);
@@ -256,8 +270,12 @@ class _ZikrCard extends StatelessWidget {
     required this.onTap,
     required this.onCopy,
     required this.onShareImage,
+    required this.favorite,
+    required this.onFavorite,
   });
 
+  final bool favorite;
+  final VoidCallback onFavorite;
   final Zikr zikr;
   final int index;
   final int total;
@@ -327,6 +345,16 @@ class _ZikrCard extends StatelessWidget {
                       icon: const Icon(Icons.image_outlined, size: 20),
                       onPressed: onShareImage,
                     ),
+                    IconButton(
+                      tooltip: favorite ? s.removeFromFavorites : s.addToFavorites,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        size: 20,
+                        color: favorite ? Colors.red.shade400 : null,
+                      ),
+                      onPressed: onFavorite,
+                    ),
                   ],
                 ),
                 Padding(
@@ -376,9 +404,36 @@ class _ZikrCard extends StatelessWidget {
                   ),
                 ],
                 if (zikr.reference.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(zikr.reference, style: theme.textTheme.bodySmall),
+                  // التخريج والفضل (من حاشية حصن المسلم) بلون مميز
+                  Container(
+                    margin: const EdgeInsetsDirectional.only(end: 8, top: 10),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withAlpha(theme.brightness == Brightness.dark ? 30 : 26),
+                      borderRadius: BorderRadius.circular(12),
+                      border: BorderDirectional(
+                        start: BorderSide(color: AppColors.gold.withAlpha(200), width: 3),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.takhrijTitle,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.gold),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          zikr.reference,
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                            fontSize: 13.5 * fontScale,
+                            height: 1.7,
+                            color: theme.brightness == Brightness.dark ? AppColors.goldSoft : const Color(0xFF7A5A12),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 const SizedBox(height: 10),
                 Center(

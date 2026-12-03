@@ -16,6 +16,7 @@ import '../data/quran_repository.dart';
 import '../utils/jalalah_highlighter.dart';
 import '../widgets/mushaf_frame.dart';
 import '../widgets/mushaf_page_view.dart';
+import '../widgets/tafsir_sheet.dart';
 
 /// قارئ المصحف: صفحات مصحف المدينة (604 صفحة × 15 سطراً) بنفس توزيع الكلمات على الأسطر
 /// في المصحف المطبوع، يُقلَّب بينها بالسحب أفقياً.
@@ -289,6 +290,12 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                 highlight: _highlight,
                 bookmark: bookmarkKey,
                 onLongPress: _onAyahLongPress,
+                onTap: (surah, ayah) {
+                  setState(() => _selected = (surah, ayah));
+                  showTafsirSheet(context, surah: surah, ayah: ayah).whenComplete(() {
+                    if (mounted) setState(() => _selected = null);
+                  });
+                },
               ),
             ),
           ),

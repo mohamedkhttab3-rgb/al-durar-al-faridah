@@ -8,6 +8,7 @@ import 'features/azkar/data/azkar_repository.dart';
 import 'features/hadith/data/hadith_repository.dart';
 import 'features/home/shell_controller.dart';
 import 'features/prayer/prayer_controller.dart';
+import 'features/extras/extras_repository.dart';
 import 'features/quran/data/quran_repository.dart';
 import 'features/settings/settings_controller.dart';
 import 'features/tasbih/tasbih_controller.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => AzkarRepository()..load(), lazy: false),
         ChangeNotifierProvider(create: (_) => HadithRepository()..load(), lazy: false),
         ChangeNotifierProvider(create: (_) => TasbihController()),
+        ChangeNotifierProvider(create: (_) => ExtrasRepository()),
         // مواقيت الصلاة؛ تُعاد جدولة الأذان للأيام القادمة عند كل فتح للتطبيق.
         ChangeNotifierProvider(create: (_) => PrayerController()..rescheduleAdhan(), lazy: false),
       ],

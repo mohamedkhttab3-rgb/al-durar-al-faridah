@@ -327,4 +327,63 @@ class S {
   // ───────────── المصحف ─────────────
   String get goToPage => _t('الانتقال إلى صفحة', 'Go to page');
   String get invalidPage => _t('رقم الصفحة بين ١ و٦٠٤', 'Page number must be between 1 and 604');
+
+  // ───────────── الأذكار: المفضلة والبحث ─────────────
+  String get addToFavorites => _t('إضافة للمفضلة', 'Add to favorites');
+  String get removeFromFavorites => _t('إزالة من المفضلة', 'Remove from favorites');
+  String get addedToFavorites => _t('أُضيف إلى المفضلة', 'Added to favorites');
+  String get removedFromFavorites => _t('أُزيل من المفضلة', 'Removed from favorites');
+  String get takhrijTitle => _t('التخريج والفضل', 'Source & virtue');
+  String get allChaptersTab => _t('جميع الأبواب', 'All chapters');
+  String get favoritesTab => _t('المفضلة', 'Favorites');
+  String get azkarSearchHint => _t('ابحث في عناوين الأبواب أو نصوص الأذكار…', 'Search chapter titles or azkar text…');
+  String get chaptersResults => _t('أبواب', 'Chapters');
+  String get azkarResults => _t('أذكار', 'Azkar');
+  String get favChaptersTitle => _t('الأبواب المفضلة', 'Favorite chapters');
+  String get favAzkarTitle => _t('الأذكار المفضلة', 'Favorite azkar');
+  String get noAzkarFavorites => _t(
+      'لا شيء في المفضلة بعد. اضغط ♡ بجوار أي باب أو ذكر لإضافته.',
+      'Nothing here yet. Tap ♡ next to any chapter or zikr to add it.');
+
+  // ───────────── التفسير الميسر ─────────────
+  String get tafsirTitle => _t('التفسير الميسر', 'Tafsir al-Muyassar');
+  String ayahLabel(int a) => _t('الآية ${n(a)}', 'Ayah $a');
+  String get previousAyah => _t('الآية السابقة', 'Previous ayah');
+  String get nextAyah => _t('الآية التالية', 'Next ayah');
+  String sharedTafsir(int from, int to) => _t('(تفسير مشترك للآيات ${n(from)}–${n(to)})', '(shared for ayahs $from–$to)');
+  String get tafsirUnavailable => _t('التفسير غير متاح لهذه الآية', 'Tafsir is not available for this ayah');
+  String get copyAyahWithTafsir => _t('نسخ الآية مع تفسيرها', 'Copy ayah with tafsir');
+  String get ayahTafsirCopied => _t('تم نسخ الآية وتفسيرها', 'Ayah and tafsir copied');
+  String get tafsirSource => _t('المصدر: التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف', 'Source: al-Tafsir al-Muyassar — King Fahd Glorious Quran Printing Complex');
+  String get tapForTafsir => _t('اضغط على أي آية لعرض تفسيرها، واضغط مطولاً لخيارات أخرى', 'Tap any ayah for its tafsir; long-press for more options');
+
+  // ───────────── القبلة ─────────────
+  String get qiblaTitle => _t('اتجاه القبلة', 'Qibla direction');
+  String get qiblaNeedsLocation => _t('حدّد موقعك أولاً لحساب اتجاه القبلة', 'Set your location first to calculate the Qibla');
+  String qiblaBearing(int deg) => _t('القبلة على ${n(deg)}° من الشمال', 'Qibla is $deg° from North');
+  String get qiblaAligned => _t('أنت متجه إلى القبلة ✓', 'You are facing the Qibla ✓');
+  String qiblaTurn(int diff) => diff > 0
+      ? _t('استدر يميناً ${n(diff)}°', 'Turn right $diff°')
+      : _t('استدر يساراً ${n(-diff)}°', 'Turn left ${-diff}°');
+  String get qiblaNoSensor => _t('جهازك لا يحتوي على حسّاس البوصلة (المغناطيس)، أو أنه لا يعمل.', 'Your device has no working compass (magnetometer).');
+  String get qiblaTips => _t(
+      '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'
+      '• إن بدت البوصلة غير دقيقة فحرّك الهاتف في الهواء على شكل الرقم 8 لمعايرتها.\n'
+      '• الاتجاه محسوب من الشمال الحقيقي، وقد تختلف البوصلة المغناطيسية بضع درجات حسب موقعك.',
+      '• Hold the phone flat, away from metal and electronics.\n'
+      '• If the compass seems off, move the phone in a figure-8 to calibrate it.\n'
+      '• The bearing is from true North; a magnetic compass may differ by a few degrees depending on where you are.');
+
+  // ───────────── الأدعية والأسماء والمناسك ─────────────
+  String get copied => _t('تم النسخ', 'Copied');
+  String get duasTitle => _t('الأدعية', 'Supplications');
+  String get quranicDuas => _t('أدعية من القرآن', 'From the Quran');
+  String get propheticDuas => _t('أدعية نبوية', 'Prophetic');
+  String get propheticDuasNote => _t(
+      'الأدعية النبوية من كتاب «حصن المسلم» بنصها وتخريجها.',
+      'Prophetic supplications are from Hisn al-Muslim, with their sources.');
+  String get namesTitle => _t('أسماء الله الحسنى', 'Names of Allah');
+  String get sourceLabel => _t('المصدر', 'Source');
+  String get hajjTitle => _t('مناسك الحج والعمرة', 'Hajj & Umrah');
+  String get referencesLabel => _t('المراجع', 'References');
 }

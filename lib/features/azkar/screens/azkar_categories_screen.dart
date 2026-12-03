@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 import '../../../core/data/load_status.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/arabic_text.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/ornaments.dart';
 import '../../tasbih/tasbih_controller.dart';
 import '../../tasbih/tasbih_screen.dart';
+import '../data/azkar_models.dart';
 import '../data/azkar_repository.dart';
 import 'azkar_reader_screen.dart';
 import 'reminder_settings_screen.dart';
@@ -25,6 +25,7 @@ class AzkarCategoriesScreen extends StatefulWidget {
 class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
+  bool _favTab = false;
 
   @override
   void dispose() {
@@ -72,12 +73,8 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
     final sessions = [repo.morning, repo.evening, repo.afterPrayer, repo.sleep]
         .whereType<AzkarSession>()
         .toList();
-    final q = ArabicText.normalize(_query).toLowerCase();
-    final all = q.isEmpty
-        ? repo.categories
-        : repo.categories
-            .where((c) => ArabicText.normalize(c.title).contains(q) || c.titleEn.toLowerCase().contains(q))
-            .toList();
+    // جميع الأبواب مرتبة برقم الباب في كتاب حصن المسلم
+    final chapters = [...repo.categories]..sort((a, b) => a.id.compareTo(b.id));
     final width = MediaQuery.sizeOf(context).width;
 
     return CustomScrollView(
@@ -108,17 +105,13 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          sliver: SliverToBoxAdapter(child: SectionTitle(s.allHisnChapters)),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           sliver: SliverToBoxAdapter(
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
-                hintText: s.searchChaptersHint,
+                hintText: s.azkarSearchHint,
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _query.isEmpty
                     ? null
@@ -133,32 +126,149 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
             ),
           ),
         ),
+        if (_query.trim().isEmpty) ...[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            sliver: SliverToBoxAdapter(
+              child: SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: false, label: Text(s.allChaptersTab), icon: const Icon(Icons.list_rounded)),
+                  ButtonSegment(value: true, label: Text(s.favoritesTab), icon: const Icon(Icons.favorite_rounded)),
+                ],
+                selected: {_favTab},
+                onSelectionChanged: (v) => setState(() => _favTab = v.first),
+              ),
+            ),
+          ),
+          if (!_favTab) _chapterList(repo, chapters) else ..._favorites(repo),
+        ] else
+          ..._results(repo),
+        const SliverToBoxAdapter(child: SizedBox(height: 28)),
+      ],
+    );
+  }
+
+  Widget _chapterTile(AzkarRepository repo, ZikrCategory c) {
+    final s = S.of(context);
+    final session = repo.sessionFor(c);
+    final p = repo.completion(session);
+    final fav = repo.isFavChapter(c);
+    return ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: NumberBadge(s.n(c.id)),
+      title: Text(c.displayTitle(s.isAr)),
+      subtitle: Text(
+        p > 0 ? '${s.adhkarCount(c.items.length)} • ${s.pct(p)}' : s.adhkarCount(c.items.length),
+      ),
+      trailing: IconButton(
+        tooltip: fav ? s.removeFromFavorites : s.addToFavorites,
+        icon: Icon(
+          fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          color: fav ? Colors.red.shade400 : null,
+        ),
+        onPressed: () => repo.toggleFavChapter(c),
+      ),
+      onTap: () => _openSession(session),
+    );
+  }
+
+  Widget _chapterList(AzkarRepository repo, List<ZikrCategory> chapters) => SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        sliver: SliverList.builder(
+          itemCount: chapters.length,
+          itemBuilder: (context, i) => _chapterTile(repo, chapters[i]),
+        ),
+      );
+
+  Widget _zikrTile(AzkarRepository repo, ZikrCategory c, int i) {
+    final s = S.of(context);
+    final z = c.items[i];
+    return ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: const Icon(Icons.format_quote_rounded, color: AppColors.gold),
+      title: Text(
+        z.text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textDirection: TextDirection.rtl,
+        style: const TextStyle(fontFamily: AppFonts.reading, fontSize: 17, height: 1.6),
+      ),
+      subtitle: Text(c.displayTitle(s.isAr), maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AzkarReaderScreen(session: repo.sessionFor(c), initialIndex: i),
+      )),
+    );
+  }
+
+  List<Widget> _favorites(AzkarRepository repo) {
+    final s = S.of(context);
+    final chapters = repo.favoriteChapters;
+    final items = repo.favoriteItems;
+    if (chapters.isEmpty && items.isEmpty) {
+      return [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          padding: const EdgeInsets.all(28),
+          sliver: SliverToBoxAdapter(child: Text(s.noAzkarFavorites, textAlign: TextAlign.center)),
+        ),
+      ];
+    }
+    return [
+      if (chapters.isNotEmpty) ...[
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          sliver: SliverToBoxAdapter(child: SectionTitle(s.favChaptersTitle)),
+        ),
+        _chapterList(repo, chapters),
+      ],
+      if (items.isNotEmpty) ...[
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          sliver: SliverToBoxAdapter(child: SectionTitle(s.favAzkarTitle)),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           sliver: SliverList.builder(
-            itemCount: all.length,
-            itemBuilder: (context, i) {
-              final c = all[i];
-              final session = repo.sessionFor(c);
-              final p = repo.completion(session);
-              return ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                leading: const Icon(Icons.menu_book_rounded, color: AppColors.gold),
-                title: Text(c.displayTitle(s.isAr)),
-                subtitle: Text(s.adhkarCount(c.items.length)),
-                trailing: p > 0
-                    ? Text(
-                        s.pct(p),
-                        style: TextStyle(color: Theme.of(context).colorScheme.primary),
-                      )
-                    : const Icon(Icons.chevron_right_rounded),
-                onTap: () => _openSession(session),
-              );
-            },
+            itemCount: items.length,
+            itemBuilder: (context, k) => _zikrTile(repo, items[k].$1, items[k].$2),
           ),
         ),
       ],
-    );
+    ];
+  }
+
+  List<Widget> _results(AzkarRepository repo) {
+    final s = S.of(context);
+    final r = repo.search(_query);
+    if (r.chapters.isEmpty && r.items.isEmpty) {
+      return [
+        SliverPadding(
+          padding: const EdgeInsets.all(28),
+          sliver: SliverToBoxAdapter(child: Text(s.noResults, textAlign: TextAlign.center)),
+        ),
+      ];
+    }
+    return [
+      if (r.chapters.isNotEmpty) ...[
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          sliver: SliverToBoxAdapter(child: SectionTitle('${s.chaptersResults} (${s.n(r.chapters.length)})')),
+        ),
+        _chapterList(repo, r.chapters),
+      ],
+      if (r.items.isNotEmpty) ...[
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          sliver: SliverToBoxAdapter(child: SectionTitle('${s.azkarResults} (${s.n(r.items.length)})')),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          sliver: SliverList.builder(
+            itemCount: r.items.length,
+            itemBuilder: (context, k) => _zikrTile(repo, r.items[k].$1, r.items[k].$2),
+          ),
+        ),
+      ],
+    ];
   }
 }
 

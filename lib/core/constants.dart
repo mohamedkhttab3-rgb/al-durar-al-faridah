@@ -21,4 +21,6 @@ class DataAssets {
   static const hadith = 'assets/data/hadith_1000.json';
   static const mushafPages = 'assets/data/mushaf_pages.json';
   static const cities = 'assets/data/cities.json';
+  static const tafsir = 'assets/data/tafsir_muyassar.json';
+  static const extras = 'assets/data/extras.json';
 }

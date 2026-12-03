@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/arabic_text.dart';
 import '../data/mushaf_models.dart';
+import '../data/quran_models.dart';
 import '../data/quran_repository.dart';
 import '../utils/jalalah_highlighter.dart';
 import 'mushaf_frame.dart';
@@ -37,6 +38,7 @@ class MushafPageView extends StatelessWidget {
     required this.highlight,
     required this.bookmark,
     required this.onLongPress,
+    required this.onTap,
   });
 
   final MushafPage page;
@@ -48,6 +50,7 @@ class MushafPageView extends StatelessWidget {
   final AyahKey? highlight;
   final AyahKey? bookmark;
   final void Function(int surah, int ayah) onLongPress;
+  final void Function(int surah, int ayah) onTap;
 
   // حجم القياس المرجعي ونسبة الفراغ بين الكلمات (من حجم الخط)
   static const _refSize = 24.0;
@@ -110,17 +113,18 @@ class MushafPageView extends StatelessWidget {
     final juz = repo.juzOfPage(page.number);
     String n(int v) => isAr ? ArabicText.digits(v) : '$v';
 
-    final names = surahs
-        .map((s) => repo.surah(s)?.displayName(isAr) ?? '')
-        .where((e) => e.isNotEmpty)
-        .toList();
-    final headerRight = names.isEmpty ? '' : names.join(isAr ? ' • ' : ' • ');
-    final headerLeft = isAr ? 'الجزء ${n(juz)}' : 'Juz ${n(juz)}';
+    // الترويسة كما في المصحف: «سورة …» يميناً و«الجزء …» يساراً
+    final names = <String>[
+      for (final number in surahs)
+        if (repo.surah(number) case final Surah s) isAr ? 'سورة ${s.name}' : s.displayName(false),
+    ];
+    final headerRight = names.join('  •  ');
+    final headerLeft = isAr ? 'الجزء ${juzNamesAr[(juz - 1).clamp(0, 29)]}' : 'Juz ${n(juz)}';
     final headerStyle = TextStyle(
       fontFamily: AppFonts.reading,
-      fontSize: 15,
+      fontSize: 14.5,
       fontWeight: FontWeight.w700,
-      color: palette.gold,
+      color: palette.ink,
     );
 
     return ColoredBox(
@@ -180,9 +184,12 @@ class MushafPageView extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: lineH * 0.08),
                     child: SurahBanner(
-                      name: isAr ? (s?.name ?? '') : (s?.name ?? ''),
+                      name: s?.name ?? '',
+                      number: line.surah,
+                      ayahCount: s?.ayahCount ?? 0,
                       palette: palette,
                       fontSize: math.min(fontSize * 1.25, lineH * 0.52),
+                      digits: ArabicText.digits,
                     ),
                   ),
                 );
@@ -283,9 +290,9 @@ class MushafPageView extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                     decoration: BoxDecoration(
-                      border: Border.all(color: palette.gold, width: 1.2),
+                      border: Border.all(color: palette.red, width: 1.2),
                       borderRadius: BorderRadius.circular(12),
-                      color: palette.bannerFill,
+                      color: palette.paper,
                     ),
                     child: Text(
                       n(page.number),
@@ -316,10 +323,11 @@ class MushafPageView extends StatelessWidget {
     } else if (highlight == key) {
       bg = AppColors.gold.withAlpha(brightness == Brightness.dark ? 55 : 45);
     } else if (bookmark == key) {
-      bg = palette.teal.withAlpha(brightness == Brightness.dark ? 55 : 32);
+      bg = palette.red.withAlpha(brightness == Brightness.dark ? 45 : 24);
     }
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onTap: () => onTap(item.surah, item.ayah),
       onLongPress: () => onLongPress(item.surah, item.ayah),
       child: Container(
         color: bg,
