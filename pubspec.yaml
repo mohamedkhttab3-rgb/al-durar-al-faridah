@@ -1,0 +1,79 @@
+name: al_durar_al_faridah
+description: الدُّرَر الفريدة — المصحف الكامل وأذكار حصن المسلم و1000 حديث صحيح، بالعربية والإنجليزية، دون إنترنت.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'   # Flutter 3.24 أو أحدث
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  provider: ^6.1.2                     # إدارة الحالة
+  hive_flutter: ^1.1.0                 # قاعدة بيانات محلية (الإعدادات، العلامات، المفضلة، تقدم الأذكار)
+  scrollable_positioned_list: ^0.3.8   # القفز إلى آية/ذكر محدد مع بناء العناصر عند التمرير فقط
+  wakelock_plus: ^1.2.8                # إبقاء الشاشة مضاءة أثناء القراءة
+  flutter_local_notifications: ^17.2.4 # تذكير أذكار الصباح والمساء
+  timezone: ^0.9.4
+  flutter_timezone: ^3.0.1
+  share_plus: ^10.1.4                  # مشاركة النص والصورة
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1      # توليد أيقونات أندرويد و iOS
+  flutter_native_splash: ^2.4.0        # لون شاشة البداية الأصلية قبل تشغيل Flutter
+
+# ─── أيقونة التطبيق ───   الأمر:  dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#0A4D3C"
+  adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
+  remove_alpha_ios: true
+
+# ─── شاشة البداية الأصلية (تظهر لحظة فتح التطبيق، ثم شاشة البداية المتحركة) ───
+#   الأمر:  dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#063729"
+  image: assets/images/splash_native.png
+  android_12:
+    color: "#063729"
+    image: assets/images/splash_android12.png
+  web: false
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/data/
+    # الصور المستخدمة داخل التطبيق فقط (بقية صور assets/images لأدوات توليد الأيقونة والشاشة الأصلية)
+    - assets/images/brand_art.png
+    - assets/images/app_icon_small.png
+    - assets/images/header_logo.png
+    - assets/images/header_logo_dark.png
+
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
+    # خط مصحف المدينة الرقمي من مجمع الملك فهد (الإصدار 18) — مطابق لملف النص hafsData_v18
+    - family: UthmanicHafs
+      fonts:
+        - asset: assets/fonts/UthmanicHafs.ttf

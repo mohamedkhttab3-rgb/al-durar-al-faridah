@@ -1,0 +1,143 @@
+# يبني التطبيق تلقائياً على خوادم GitHub المجانية عند رفع المشروع:
+#   • Android: ملف APK جاهز للتثبيت على أي هاتف أندرويد (5.0 فأحدث)
+#   • iOS:     ملف IPA غير موقّع (يحتاج توقيعاً بحساب Apple للتثبيت — انظر README)
+# النتائج تظهر في تبويب Releases بالمستودع، وفي تبويب Actions.
+name: Build Al-Durar Al-Faridah
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.24.5'
+
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail: أي خطأ يوقف البناء حتى مع tee
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get 2>&1 | tee -a build.log
+
+      - name: Create and configure android/ios folders
+        run: dart run tools/setup_platforms.dart 2>&1 | tee -a build.log
+
+      - name: App icon
+        run: dart run flutter_launcher_icons 2>&1 | tee -a build.log
+
+      - name: Native splash
+        run: dart run flutter_native_splash:create 2>&1 | tee -a build.log
+
+      - name: Unit tests
+        run: flutter test 2>&1 | tee -a build.log
+
+      - name: Build APK (all Android phones)
+        run: flutter build apk --release 2>&1 | tee -a build.log
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk AlDurarAlFaridah.apk
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp build.log /tmp/build.log 2>/dev/null || echo "no log" > /tmp/build.log
+          git checkout --orphan build-log-android
+          git rm -rf --cached . > /dev/null
+          cp /tmp/build.log build.log
+          git add -f build.log
+          git commit -m "android build log ${{ github.run_number }}"
+          git push -f origin build-log-android
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlDurarAlFaridah-Android
+          path: AlDurarAlFaridah.apk
+
+      - name: Publish to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Al-Durar Al-Faridah — build ${{ github.run_number }}
+          files: AlDurarAlFaridah.apk
+
+  ios:
+    name: iOS (unsigned IPA)
+    needs: android
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get 2>&1 | tee -a build.log
+
+      - name: Create and configure android/ios folders
+        run: dart run tools/setup_platforms.dart 2>&1 | tee -a build.log
+
+      - name: App icon
+        run: dart run flutter_launcher_icons 2>&1 | tee -a build.log
+
+      - name: Native splash
+        run: dart run flutter_native_splash:create 2>&1 | tee -a build.log
+
+      - name: Build iOS app (without code signing)
+        run: flutter build ios --release --no-codesign 2>&1 | tee -a build.log
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr AlDurarAlFaridah-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlDurarAlFaridah-iOS-unsigned
+          path: AlDurarAlFaridah-unsigned.ipa
+
+      - name: Add IPA to the same release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Al-Durar Al-Faridah — build ${{ github.run_number }}
+          files: AlDurarAlFaridah-unsigned.ipa
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp build.log /tmp/build.log 2>/dev/null || echo "no log" > /tmp/build.log
+          git checkout --orphan build-log-ios
+          git rm -rf --cached . > /dev/null
+          cp /tmp/build.log build.log
+          git add -f build.log
+          git commit -m "ios build log ${{ github.run_number }}"
+          git push -f origin build-log-ios
