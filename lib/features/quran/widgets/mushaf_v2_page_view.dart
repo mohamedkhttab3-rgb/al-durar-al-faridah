@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/arabic_text.dart';
 import '../data/mushaf_v2.dart';
-import '../data/quran_models.dart';
 import '../data/quran_repository.dart';
 import '../utils/jalalah_highlighter.dart';
 import 'mushaf_frame.dart';
@@ -20,7 +19,6 @@ class MushafV2PageView extends StatefulWidget {
     required this.pageNumber,
     required this.data,
     required this.repo,
-    required this.isAr,
     required this.fontScale,
     required this.colorNames,
     required this.selected,
@@ -33,7 +31,6 @@ class MushafV2PageView extends StatefulWidget {
   final int pageNumber;
   final MushafV2 data;
   final QuranRepository repo;
-  final bool isAr;
   final double fontScale;
 
   /// تلوين لفظ الجلالة وأسماء الله ولفظ الرب بالأحمر.
@@ -149,52 +146,38 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
   Widget _page(BuildContext context, MushafPalette palette, Brightness brightness) {
     final p = widget.pageNumber;
     final repo = widget.repo;
-    final isAr = widget.isAr;
     final lines = widget.data.pages[p - 1];
-    final juz = repo.juzOfPage(p);
-    String n(int v) => isAr ? ArabicText.digits(v) : '$v';
-
-    final names = <String>[
-      for (final number in widget.data.surahsOn(p))
-        if (repo.surah(number) case final Surah s) isAr ? 'سورة ${s.name}' : s.displayName(false),
-    ];
-    final headerStyle = TextStyle(
-      fontFamily: AppFonts.reading,
-      fontSize: 14.5,
-      fontWeight: FontWeight.w700,
-      color: palette.ink,
-    );
     final red = brightness == Brightness.dark ? JalalahHighlighter.darkColor : JalalahHighlighter.lightColor;
+    final insets = MediaQuery.viewPaddingOf(context);
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: LayoutBuilder(builder: (context, box) {
+        // الصفحة بملء الشاشة دون إطار (مثل تطبيقات المصحف الورقي)
         final w = box.maxWidth;
         final h = box.maxHeight;
-        const headH = 26.0;
-        const footH = 30.0;
-        final margin = w < 420 ? 6.0 : 14.0;
-        final band = w < 420 ? 11.0 : 15.0;
-        final pad = w < 420 ? 6.0 : 12.0;
-        final frameW = w - 2 * margin;
-        final frameH = h - headH - footH - margin;
-        final areaW = frameW - 2 * (band + pad + 2);
-        final areaH = frameH - 2 * (band + pad);
+        final hPad = w < 420 ? 6.0 : 16.0;
+        final top = math.max(insets.top, 6.0) + 4;
+        final bottom = math.max(insets.bottom, 6.0) + 4;
+        final areaW = w - 2 * hPad;
+        final areaH = h - top - bottom;
         final textW = areaW * widget.fontScale.clamp(0.7, 1.0).toDouble();
         const lineCount = 15;
         final lineH = areaH / lineCount;
 
-        // حجم الخط: يتسع به أعرض سطر، ولا يتجاوز ارتفاع السطر (ارتفاع رموز الخط ≈ 1.95 من حجمه).
+        // حجم الخط: يتسع به أعرض سطر في الصفحة، ولا يتجاوز ارتفاع السطر.
         final widths = _measure();
         var widest = 1.0;
         for (final l in widths) {
           if (l.isNotEmpty) widest = math.max(widest, _natural(l));
         }
-        final fontSize = math.min(math.min(_refSize * textW / widest, lineH / 1.9), 60.0);
+        final fontSize = math.min(math.min(_refSize * textW / widest, lineH / 1.55), 72.0);
         final scale = fontSize / _refSize;
         final gap = _gapEm * fontSize;
         final vPad = lines.length < lineCount ? (lineCount - lines.length) * lineH / 2 : 0.0;
         final style = TextStyle(fontFamily: QcfFonts.family(p), fontSize: fontSize, color: palette.ink);
+        // تثخين الخط: حدّ خارجي بلون الحبر تحت النص
+        final boldWidth = fontSize * 0.045;
 
         Widget glyph(_Glyph g) {
           final key = (g.surah, g.ayah);
@@ -213,12 +196,11 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
             child: Container(
               color: bg,
               padding: EdgeInsets.symmetric(horizontal: gap / 2),
-              child: Text(
-                g.code,
-                maxLines: 1,
-                softWrap: false,
-                textDirection: TextDirection.rtl,
-                style: g.red && widget.colorNames ? style.copyWith(color: red) : style,
+              child: _BoldGlyph(
+                text: g.code,
+                style: style,
+                color: g.red && widget.colorNames ? red : palette.ink,
+                strokeWidth: boldWidth,
               ),
             ),
           );
@@ -261,11 +243,12 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
                         for (var k = 0; k < words.length; k++)
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: gap / 2),
-                            child: Text(
-                              words[k],
-                              textDirection: TextDirection.rtl,
-                              // الكلمة الثانية «ٱللَّهِ» والثالثة «ٱلرَّحْمَٰنِ» والرابعة «ٱلرَّحِيمِ»
-                              style: k > 0 && widget.colorNames ? basmalaStyle.copyWith(color: red) : basmalaStyle,
+                            // الكلمة الثانية «ٱللَّهِ» والثالثة «ٱلرَّحْمَٰنِ» والرابعة «ٱلرَّحِيمِ»
+                            child: _BoldGlyph(
+                              text: words[k],
+                              style: basmalaStyle,
+                              color: k > 0 && widget.colorNames ? red : palette.ink,
+                              strokeWidth: boldWidth,
                             ),
                           ),
                       ],
@@ -297,69 +280,58 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
           }
         }
 
-        return Column(
-          children: [
-            SizedBox(
-              height: headH,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: margin + 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(names.join('  •  '), maxLines: 1, overflow: TextOverflow.ellipsis, style: headerStyle),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isAr ? 'الجزء ${juzNamesAr[(juz - 1).clamp(0, 29)]}' : 'Juz ${n(juz)}',
-                      style: headerStyle,
-                    ),
-                  ],
-                ),
+        return Padding(
+          padding: EdgeInsets.fromLTRB(hPad, top, hPad, bottom),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: EdgeInsets.only(top: vPad),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [for (var i = 0; i < lines.length; i++) buildLine(i)],
               ),
             ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: margin),
-              child: SizedBox(
-                width: frameW,
-                height: frameH,
-                child: CustomPaint(
-                  painter: MushafFramePainter(palette, band: band),
-                  child: Padding(
-                    padding: EdgeInsets.all(band + pad),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: EdgeInsets.only(top: vPad),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [for (var i = 0; i < lines.length; i++) buildLine(i)],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(
-              height: footH,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: palette.red, width: 1.2),
-                    borderRadius: BorderRadius.circular(12),
-                    color: palette.paper,
-                  ),
-                  child: Text(
-                    n(p),
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: palette.ink),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         );
       }),
+    );
+  }
+}
+
+/// نص بخط الصفحة مع حدّ خارجي بلون الحبر نفسه لتثخين الرسم (كما في المصاحف المطبوعة).
+class _BoldGlyph extends StatelessWidget {
+  const _BoldGlyph({required this.text, required this.style, required this.color, required this.strokeWidth});
+
+  final String text;
+  final TextStyle style;
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          textDirection: TextDirection.rtl,
+          style: style.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = strokeWidth
+              ..strokeJoin = StrokeJoin.round
+              ..color = color,
+          ),
+        ),
+        Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          textDirection: TextDirection.rtl,
+          style: style.copyWith(color: color),
+        ),
+      ],
     );
   }
 }

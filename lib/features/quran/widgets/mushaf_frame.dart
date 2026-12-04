@@ -26,8 +26,8 @@ class MushafPalette {
   final Color muted;
 
   static const light = MushafPalette(
-    paper: Color(0xFFFFFEFB),
-    ink: Color(0xFF111111),
+    paper: Color(0xFFFFF6E3), // ورق كريمي مثل المصحف الورقي
+    ink: Color(0xFF1A1208),
     red: Color(0xFFC62828),
     line: Color(0xFF1A1A1A),
     bannerFill: Color(0xFFEDEDED),

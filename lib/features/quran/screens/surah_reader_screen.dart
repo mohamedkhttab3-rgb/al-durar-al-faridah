@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/l10n/strings.dart';
@@ -50,6 +51,9 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   AyahKey? _selected;
   AyahKey? _highlight;
   bool _userSwiped = false;
+  bool _showBars = false;
+
+  void _toggleBars() => setState(() => _showBars = !_showBars);
 
   @override
   void initState() {
@@ -67,12 +71,15 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     }
     _page = start.clamp(1, 604).toInt();
     _pages = PageController(initialPage: _page - 1);
+    // ملء الشاشة: إخفاء شريطي النظام أثناء القراءة
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   @override
   void dispose() {
     _saveTimer?.cancel();
     _pages.dispose();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
@@ -166,6 +173,11 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
             ),
             const SizedBox(height: 8),
             ListTile(
+              leading: const Icon(Icons.menu_book_rounded, color: AppColors.gold),
+              title: Text(s.tafsirTitle),
+              onTap: () => Navigator.pop(sheet, 'tafsir'),
+            ),
+            ListTile(
               leading: Icon(isMarked ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded,
                   color: AppColors.gold),
               title: Text(isMarked ? s.removeBookmark : s.saveBookmark),
@@ -195,6 +207,10 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     setState(() => _selected = null);
 
     switch (action) {
+      case 'tafsir':
+        setState(() => _selected = (surah.number, ayah.number));
+        await showTafsirSheet(context, surah: surah.number, ayah: ayah.number);
+        if (mounted) setState(() => _selected = null);
       case 'mark':
         if (isMarked) {
           await repo.clearBookmark();
@@ -242,137 +258,151 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     final onPage = repo.surahsOnPage(_page);
     final titleSurah = repo.surah(onPage.isEmpty ? _surah!.number : onPage.first) ?? _surah!;
     final v2 = repo.mushafV2;
-    void onTap(int surah, int ayah) {
-      setState(() => _selected = (surah, ayah));
-      showTafsirSheet(context, surah: surah, ayah: ayah).whenComplete(() {
-        if (mounted) setState(() => _selected = null);
-      });
-    }
+
 
     return KeepAwake(
       child: Scaffold(
         backgroundColor: palette.paper,
-        appBar: AppBar(
-          backgroundColor: palette.paper,
-          title: Text(s.surahTitle(titleSurah.displayName(s.isAr))),
-          actions: [
-            IconButton(
-              tooltip: s.goToPage,
-              icon: const Icon(Icons.numbers_rounded),
-              onPressed: _askPage,
-            ),
-            const FontSizeButton(),
-            IconButton(
-              tooltip: settings.highlightJalalah ? s.highlightOff : s.highlightOn,
-              icon: Icon(
-                Icons.format_color_text_rounded,
-                color: settings.highlightJalalah
-                    ? (dark ? JalalahHighlighter.darkColor : JalalahHighlighter.lightColor)
-                    : null,
-              ),
-              onPressed: () => settings.setHighlightJalalah(!settings.highlightJalalah),
-            ),
-            const ThemeToggleButton(),
-          ],
-        ),
-        body: NotificationListener<UserScrollNotification>(
-          onNotification: (_) {
-            _userSwiped = true;
-            return false;
-          },
-          // المصحف يُقلَّب من اليمين لليسار دائماً (حتى في واجهة الإنجليزية).
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: PageView.builder(
-              controller: _pages,
-              itemCount: 604,
-              onPageChanged: _onPageChanged,
-              // مصحف المدينة بخطوط صفحاته المطبوعة إن توفرت، وإلا الخط الرقمي بنفس توزيع الأسطر.
-              itemBuilder: (context, index) => v2 != null
-                  ? MushafV2PageView(
-                      key: ValueKey<String>('v2-$index'),
-                      pageNumber: index + 1,
-                      data: v2,
-                      repo: repo,
-                      isAr: s.isAr,
-                      fontScale: settings.fontScale,
-                      colorNames: settings.highlightJalalah,
-                      selected: _selected,
-                      highlight: _highlight,
-                      bookmark: bookmarkKey,
-                      onTap: onTap,
-                      onLongPress: _onAyahLongPress,
-                    )
-                  : MushafPageView(
-                      key: ValueKey<int>(index),
-                      page: repo.mushafPages[index],
-                      repo: repo,
-                      isAr: s.isAr,
-                      fontScale: settings.fontScale,
-                      highlightJalalah: settings.highlightJalalah,
-                      selected: _selected,
-                      highlight: _highlight,
-                      bookmark: bookmarkKey,
-                      onLongPress: _onAyahLongPress,
-                      onTap: onTap,
-                    ),
-            ),
-          ),
-        ),
-        bottomNavigationBar: _ReaderBottomBar(
-          juz: repo.juzOfPage(_page),
-          page: _page,
-          bookmark: mark,
-          onGoToBookmark: mark == null ? null : () => _jumpToBookmark(mark),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReaderBottomBar extends StatelessWidget {
-  const _ReaderBottomBar({
-    required this.juz,
-    required this.page,
-    required this.bookmark,
-    required this.onGoToBookmark,
-  });
-
-  final int juz;
-  final int page;
-  final QuranPosition? bookmark;
-  final VoidCallback? onGoToBookmark;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final s = S.of(context);
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: dark ? const Color(0xFF1E1E1E) : Colors.white,
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: [BoxShadow(color: Colors.black.withAlpha(20), blurRadius: 10)],
-        ),
-        child: Row(
+        body: Stack(
           children: [
-            const Icon(Icons.auto_stories_outlined, size: 20, color: AppColors.gold),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                s.juzPage(juz, page),
-                style: const TextStyle(fontWeight: FontWeight.w600),
+            // الصفحة بملء الشاشة
+            Positioned.fill(
+              child: NotificationListener<UserScrollNotification>(
+                onNotification: (_) {
+                  _userSwiped = true;
+                  return false;
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _toggleBars,
+                  // المصحف يُقلَّب من اليمين لليسار دائماً (حتى في واجهة الإنجليزية).
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: PageView.builder(
+                      controller: _pages,
+                      itemCount: 604,
+                      onPageChanged: _onPageChanged,
+                      // مصحف المدينة بخطوط صفحاته المطبوعة إن توفرت، وإلا الخط الرقمي بنفس توزيع الأسطر.
+                      itemBuilder: (context, index) => v2 != null
+                          ? MushafV2PageView(
+                              key: ValueKey<String>('v2-$index'),
+                              pageNumber: index + 1,
+                              data: v2,
+                              repo: repo,
+                              fontScale: settings.fontScale,
+                              colorNames: settings.highlightJalalah,
+                              selected: _selected,
+                              highlight: _highlight,
+                              bookmark: bookmarkKey,
+                              onTap: (_, __) => _toggleBars(),
+                              onLongPress: _onAyahLongPress,
+                            )
+                          : MushafPageView(
+                              key: ValueKey<int>(index),
+                              page: repo.mushafPages[index],
+                              repo: repo,
+                              isAr: s.isAr,
+                              fontScale: settings.fontScale,
+                              highlightJalalah: settings.highlightJalalah,
+                              selected: _selected,
+                              highlight: _highlight,
+                              bookmark: bookmarkKey,
+                              onLongPress: _onAyahLongPress,
+                              onTap: (_, __) => _toggleBars(),
+                            ),
+                    ),
+                  ),
+                ),
               ),
             ),
-            if (onGoToBookmark != null)
-              TextButton.icon(
-                onPressed: onGoToBookmark,
-                icon: const Icon(Icons.bookmark_rounded, size: 18, color: AppColors.gold),
-                label: Text(s.bookmarkAt(bookmark!.ayah)),
+            // الشريط العلوي + السورة والجزء ورقم الصفحة: يظهر ويختفي بالضغط على الصفحة
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                ignoring: !_showBars,
+                child: AnimatedOpacity(
+                  opacity: _showBars ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Material(
+                    color: palette.paper.withAlpha(245),
+                    elevation: 2,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppBar(
+                            backgroundColor: Colors.transparent,
+                            elevation: 0,
+                            primary: false,
+                            title: Text(s.surahTitle(titleSurah.displayName(s.isAr))),
+                            actions: [
+                              if (mark != null)
+                                IconButton(
+                                  tooltip: s.bookmarkAt(mark.ayah),
+                                  icon: const Icon(Icons.bookmark_rounded, color: AppColors.gold),
+                                  onPressed: () => _jumpToBookmark(mark),
+                                ),
+                              IconButton(
+                                tooltip: s.goToPage,
+                                icon: const Icon(Icons.numbers_rounded),
+                                onPressed: _askPage,
+                              ),
+                              const FontSizeButton(),
+                              IconButton(
+                                tooltip: settings.highlightJalalah ? s.highlightOff : s.highlightOn,
+                                icon: Icon(
+                                  Icons.format_color_text_rounded,
+                                  color: settings.highlightJalalah
+                                      ? (dark ? JalalahHighlighter.darkColor : JalalahHighlighter.lightColor)
+                                      : null,
+                                ),
+                                onPressed: () => settings.setHighlightJalalah(!settings.highlightJalalah),
+                              ),
+                              const ThemeToggleButton(),
+                            ],
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    repo.surahsOnPage(_page)
+                                        .map((n) => s.surahTitle(repo.surah(n)?.displayName(s.isAr) ?? ''))
+                                        .join(' • '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                Text(
+                                  s.isAr
+                                      ? 'الجزء ${juzNamesAr[(repo.juzOfPage(_page) - 1).clamp(0, 29)]}'
+                                      : 'Juz ${repo.juzOfPage(_page)}',
+                                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.gold),
+                                ),
+                                const SizedBox(width: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: palette.red),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(s.n(_page), style: const TextStyle(fontWeight: FontWeight.w800)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
+            ),
           ],
         ),
       ),
