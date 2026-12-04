@@ -305,12 +305,13 @@ class _AdhanCard extends StatelessWidget {
                   child: Text(s.muezzinTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
-              for (final m in const ['adhan_makkah', 'adhan_madinah', 'adhan_cairo'])
+              for (final m in service.selectableMuezzins.where((m) => m != 'adhan'))
                 RadioListTile<String>(
                   value: m,
-                  groupValue: c.muezzin,
+                  groupValue: service.selectableMuezzins.contains(c.muezzin)
+                      ? c.muezzin
+                      : service.selectableMuezzins.first,
                   title: Text(s.muezzinName(m)),
-                  subtitle: service.bundledMuezzins.contains(m) ? null : Text(s.muezzinMissing),
                   onChanged: (v) {
                     if (v != null) c.setMuezzin(v);
                   },
@@ -337,6 +338,13 @@ class _AdhanCard extends StatelessWidget {
               title: Text(s.adhanTest),
               onTap: () => service.showAdhanTest(withSound: c.adhanSound, t: s, muezzin: c.muezzin),
             ),
+            if (service.bundledMuezzins.contains(NotificationService.fajrSound))
+              ListTile(
+                leading: const Icon(Icons.wb_twilight_rounded),
+                title: Text(s.adhanTestFajr),
+                onTap: () => service.showAdhanTest(
+                    withSound: c.adhanSound, t: s, muezzin: NotificationService.fajrSound),
+              ),
           ],
         ],
       ),

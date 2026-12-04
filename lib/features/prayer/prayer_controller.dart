@@ -23,7 +23,7 @@ class PrayerController extends ChangeNotifier {
     _madhabKey = Storage.getString(StorageKeys.prayerMadhab) ?? 'auto';
     _adhanOn = Storage.getBool(StorageKeys.prayerAdhanOn, false);
     _adhanSound = Storage.getBool(StorageKeys.prayerAdhanSound, true);
-    _muezzin = Storage.getString(StorageKeys.prayerMuezzin) ?? 'adhan_makkah';
+    _muezzin = Storage.getString(StorageKeys.prayerMuezzin) ?? 'adhan_madinah';
     final saved = Storage.getStringList(StorageKeys.prayerAdhanPrayers);
     _adhanPrayers = saved.isEmpty && !Storage.getBool('${StorageKeys.prayerAdhanPrayers}_set', false)
         ? PrayerKind.values.toSet()
@@ -239,6 +239,7 @@ class PrayerController extends ChangeNotifier {
           time: time,
           title: t.adhanTitle(t.prayerName(kind)),
           body: t.adhanBody(_place),
+          sound: kind == PrayerKind.fajr ? NotificationService.fajrSound : null,
         ));
       }
     }

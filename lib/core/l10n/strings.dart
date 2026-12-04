@@ -308,6 +308,7 @@ class S {
       'The adhan recording is not bundled in this build, so the notification uses the system sound. (See README to add it.)');
   String get adhanForPrayers => _t('الصلوات التي ينبَّه لها', 'Prayers to alert for');
   String get adhanTest => _t('تجربة الإشعار الآن', 'Test the notification now');
+  String get adhanTestFajr => _t('تجربة أذان الفجر الآن', 'Test the Fajr adhan now');
   String get adhanExactNeeded => _t(
       'لتنبيهك في الدقيقة نفسها اسمح للتطبيق بـ«المنبّهات والتذكيرات» من إعدادات النظام.',
       'To be alerted at the exact minute, allow “Alarms & reminders” for the app in system settings.');
@@ -392,7 +393,7 @@ class S {
   String muezzinName(String key) => switch (key) {
         'adhan_makkah' => _t('أذان مكة المكرمة (المسجد الحرام)', 'Makkah (Masjid al-Haram)'),
         'adhan_madinah' => _t('أذان المدينة المنورة (المسجد النبوي)', 'Madinah (Masjid an-Nabawi)'),
-        'adhan_cairo' => _t('أذان القاهرة', 'Cairo'),
+        'adhan_cairo' => _t('أذان القاهرة (الشيخ نصر الدين طوبار)', 'Cairo (Sheikh Nasr al-Din Tobar)'),
         _ => _t('الأذان', 'Adhan'),
       };
   String get muezzinMissing => _t(

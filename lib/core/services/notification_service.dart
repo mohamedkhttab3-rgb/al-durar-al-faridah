@@ -25,8 +25,10 @@ class ReminderSetting {
 
 /// حدث أذان واحد مجدول.
 class AdhanEvent {
-  const AdhanEvent({required this.id, required this.time, required this.title, required this.body});
+  const AdhanEvent({required this.id, required this.time, required this.title, required this.body, this.sound});
 
+  /// صوت خاص بهذا الحدث (مثل أذان الفجر)؛ إن كان null أو غير متوفر يُستعمل صوت المؤذن المختار.
+  final String? sound;
   final int id;
   final DateTime time;
   final String title;
@@ -50,6 +52,9 @@ class NotificationService {
   /// المفتاح = اسم الملف دون الامتداد (وهو أيضاً اسم مورد أندرويد في res/raw).
   static const muezzins = ['adhan_makkah', 'adhan_madinah', 'adhan_cairo', 'adhan'];
 
+  /// أذان الفجر (فيه «الصلاة خير من النوم») يُشغَّل وقت الفجر فقط.
+  static const fajrSound = 'adhan_fajr';
+
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
@@ -57,6 +62,10 @@ class NotificationService {
   final Set<String> bundledMuezzins = {};
 
   bool get adhanSoundBundled => bundledMuezzins.isNotEmpty;
+
+  /// المؤذنون المتاحون للاختيار (دون صوت الفجر المستقل).
+  List<String> get selectableMuezzins =>
+      muezzins.where(bundledMuezzins.contains).toList();
 
   bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -83,7 +92,7 @@ class NotificationService {
       _ready = true;
       if (Platform.isAndroid) {
         // صوت الأذان المخصص مدعوم على أندرويد فقط
-        for (final m in muezzins) {
+        for (final m in [...muezzins, fajrSound]) {
           try {
             await rootBundle.load('assets/sounds/$m.mp3');
             bundledMuezzins.add(m);
@@ -193,9 +202,10 @@ class NotificationService {
   }
 
   NotificationDetails _adhanDetails(S t, {required bool withSound, String? muezzin}) {
-    final m = muezzin != null && bundledMuezzins.contains(muezzin)
+    final choices = selectableMuezzins;
+    final m = (muezzin != null && bundledMuezzins.contains(muezzin))
         ? muezzin
-        : (bundledMuezzins.isEmpty ? null : bundledMuezzins.first);
+        : (choices.isEmpty ? null : choices.first);
     final custom = withSound && m != null;
     return NotificationDetails(
       android: AndroidNotificationDetails(
@@ -225,7 +235,7 @@ class NotificationService {
     if (events.isEmpty) return;
 
     final exact = await canScheduleExact();
-    final details = _adhanDetails(t, withSound: withSound, muezzin: muezzin);
+    final cache = <String?, NotificationDetails>{};
     final now = DateTime.now();
     for (final e in events) {
       if (!e.time.isAfter(now)) continue;
@@ -235,7 +245,7 @@ class NotificationService {
           e.title,
           e.body,
           tz.TZDateTime.from(e.time, tz.local),
-          details,
+          cache.putIfAbsent(e.sound, () => _adhanDetails(t, withSound: withSound, muezzin: e.sound ?? muezzin)),
           androidScheduleMode:
               exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,

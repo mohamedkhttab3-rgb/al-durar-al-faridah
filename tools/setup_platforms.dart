@@ -156,7 +156,7 @@ void _patchAndroidGradle() {
 /// ينسخ assets/sounds/adhan.mp3 (إن وُجد) إلى مورد أندرويد res/raw ليكون صوت إشعار الأذان.
 void _copyAdhanSound() {
   // أصوات المؤذنين: adhan_makkah.mp3، adhan_madinah.mp3، adhan_cairo.mp3 (و adhan.mp3 القديم)
-  const names = ['adhan_makkah', 'adhan_madinah', 'adhan_cairo', 'adhan'];
+  const names = ['adhan_makkah', 'adhan_madinah', 'adhan_cairo', 'adhan_fajr', 'adhan'];
   var copied = 0;
   for (final n in names) {
     final src = File('assets/sounds/$n.mp3');
