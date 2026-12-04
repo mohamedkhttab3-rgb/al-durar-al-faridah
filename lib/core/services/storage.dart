@@ -85,6 +85,7 @@ class StorageKeys {
   static const prayerMadhab = 'pr_madhab'; // 'auto' | 'shafi' | 'hanafi'
   static const prayerAdhanOn = 'pr_adhan_on';
   static const prayerAdhanSound = 'pr_adhan_sound';
+  static const prayerMuezzin = 'pr_muezzin';
   static const prayerAdhanPrayers = 'pr_adhan_prayers'; // قائمة مفاتيح الصلوات المفعّلة
   static const hijriAdjust = 'hijri_adjust';
 

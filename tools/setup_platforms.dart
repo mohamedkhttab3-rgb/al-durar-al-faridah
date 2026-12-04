@@ -155,14 +155,18 @@ void _patchAndroidGradle() {
 
 /// ينسخ assets/sounds/adhan.mp3 (إن وُجد) إلى مورد أندرويد res/raw ليكون صوت إشعار الأذان.
 void _copyAdhanSound() {
-  final src = File('assets/sounds/adhan.mp3');
-  if (!src.existsSync()) {
-    stdout.writeln('• لا يوجد assets/sounds/adhan.mp3 — سيستعمل الأذان صوت النظام');
-    return;
+  // أصوات المؤذنين: adhan_makkah.mp3، adhan_madinah.mp3، adhan_cairo.mp3 (و adhan.mp3 القديم)
+  const names = ['adhan_makkah', 'adhan_madinah', 'adhan_cairo', 'adhan'];
+  var copied = 0;
+  for (final n in names) {
+    final src = File('assets/sounds/$n.mp3');
+    if (!src.existsSync()) continue;
+    final dir = Directory('android/app/src/main/res/raw')..createSync(recursive: true);
+    src.copySync('${dir.path}/$n.mp3');
+    copied++;
+    stdout.writeln('✓ صوت الأذان: $n.mp3 → res/raw');
   }
-  final dir = Directory('android/app/src/main/res/raw')..createSync(recursive: true);
-  src.copySync('${dir.path}/adhan.mp3');
-  stdout.writeln('✓ تم نسخ صوت الأذان إلى res/raw/adhan.mp3');
+  if (copied == 0) stdout.writeln('• لا توجد ملفات أذان في assets/sounds — سيستعمل الأذان صوت النظام');
 }
 
 // ───────────────────────── iOS ─────────────────────────

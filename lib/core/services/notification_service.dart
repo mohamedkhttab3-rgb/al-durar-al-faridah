@@ -46,14 +46,17 @@ class NotificationService {
   /// بداية معرّفات إشعارات الأذان (2000 فما فوق).
   static const _adhanIdStart = 2000;
 
-  /// ملف صوت الأذان: يضعه المستخدم في assets/sounds/adhan.mp3 (انظر README).
-  static const adhanAsset = 'assets/sounds/adhan.mp3';
+  /// أصوات المؤذنين المتاحة: يضعها صاحب التطبيق في assets/sounds/ (انظر README).
+  /// المفتاح = اسم الملف دون الامتداد (وهو أيضاً اسم مورد أندرويد في res/raw).
+  static const muezzins = ['adhan_makkah', 'adhan_madinah', 'adhan_cairo', 'adhan'];
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  /// هل ملف صوت الأذان مضمّن في هذه النسخة؟
-  bool adhanSoundBundled = false;
+  /// المؤذنون الذين ضُمّنت ملفاتهم في هذه النسخة (أندرويد فقط).
+  final Set<String> bundledMuezzins = {};
+
+  bool get adhanSoundBundled => bundledMuezzins.isNotEmpty;
 
   bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -78,11 +81,14 @@ class NotificationService {
       );
       await _plugin.initialize(settings);
       _ready = true;
-      try {
-        await rootBundle.load(adhanAsset);
-        adhanSoundBundled = Platform.isAndroid; // صوت الأذان المخصص مدعوم على أندرويد فقط
-      } catch (_) {
-        adhanSoundBundled = false;
+      if (Platform.isAndroid) {
+        // صوت الأذان المخصص مدعوم على أندرويد فقط
+        for (final m in muezzins) {
+          try {
+            await rootBundle.load('assets/sounds/$m.mp3');
+            bundledMuezzins.add(m);
+          } catch (_) {}
+        }
       }
       await applyAzkarReminders(); // إعادة الجدولة بعد التحديث أو إعادة التثبيت
     } catch (e) {
@@ -186,17 +192,21 @@ class NotificationService {
     return await android?.requestExactAlarmsPermission() ?? true;
   }
 
-  NotificationDetails _adhanDetails(S t, {required bool withSound}) {
-    final custom = withSound && adhanSoundBundled;
+  NotificationDetails _adhanDetails(S t, {required bool withSound, String? muezzin}) {
+    final m = muezzin != null && bundledMuezzins.contains(muezzin)
+        ? muezzin
+        : (bundledMuezzins.isEmpty ? null : bundledMuezzins.first);
+    final custom = withSound && m != null;
     return NotificationDetails(
       android: AndroidNotificationDetails(
-        custom ? 'adhan_custom_v1' : 'adhan_default_v1',
+        // لكل مؤذن قناة مستقلة (صوت القناة لا يتغير بعد إنشائها في أندرويد)
+        custom ? '${m}_v1' : 'adhan_default_v1',
         t.adhanChannel,
         channelDescription: t.adhanChannelDesc,
         importance: Importance.max,
         priority: Priority.max,
         playSound: withSound,
-        sound: custom ? const RawResourceAndroidNotificationSound('adhan') : null,
+        sound: (withSound && m != null) ? RawResourceAndroidNotificationSound(m) : null,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         category: AndroidNotificationCategory.alarm,
       ),
@@ -205,7 +215,8 @@ class NotificationService {
   }
 
   /// يستبدل كل إشعارات الأذان المجدولة بالقائمة [events] (قائمة فارغة = إلغاء الكل).
-  Future<void> scheduleAdhan(List<AdhanEvent> events, {required bool withSound, required S t}) async {
+  Future<void> scheduleAdhan(List<AdhanEvent> events,
+      {required bool withSound, required S t, String? muezzin}) async {
     if (!_ready) return;
     // المعرّفات المستعملة: 2000 + يوم×10 + رقم الصلاة (حتى 14 يوماً)
     for (var id = _adhanIdStart; id < _adhanIdStart + 200; id++) {
@@ -214,7 +225,7 @@ class NotificationService {
     if (events.isEmpty) return;
 
     final exact = await canScheduleExact();
-    final details = _adhanDetails(t, withSound: withSound);
+    final details = _adhanDetails(t, withSound: withSound, muezzin: muezzin);
     final now = DateTime.now();
     for (final e in events) {
       if (!e.time.isAfter(now)) continue;
@@ -236,13 +247,13 @@ class NotificationService {
   }
 
   /// إشعار فوري لتجربة صوت الأذان.
-  Future<void> showAdhanTest({required bool withSound, required S t}) async {
+  Future<void> showAdhanTest({required bool withSound, required S t, String? muezzin}) async {
     if (!_ready) return;
     await _plugin.show(
       _adhanIdStart + 900,
       t.adhanTestTitle,
       t.adhanTestBody,
-      _adhanDetails(t, withSound: withSound),
+      _adhanDetails(t, withSound: withSound, muezzin: muezzin),
     );
   }
 }

@@ -386,4 +386,16 @@ class S {
   String get sourceLabel => _t('المصدر', 'Source');
   String get hajjTitle => _t('مناسك الحج والعمرة', 'Hajj & Umrah');
   String get referencesLabel => _t('المراجع', 'References');
+
+  // ───────────── المؤذن ─────────────
+  String get muezzinTitle => _t('المؤذن', 'Muezzin');
+  String muezzinName(String key) => switch (key) {
+        'adhan_makkah' => _t('أذان مكة المكرمة (المسجد الحرام)', 'Makkah (Masjid al-Haram)'),
+        'adhan_madinah' => _t('أذان المدينة المنورة (المسجد النبوي)', 'Madinah (Masjid an-Nabawi)'),
+        'adhan_cairo' => _t('أذان القاهرة', 'Cairo'),
+        _ => _t('الأذان', 'Adhan'),
+      };
+  String get muezzinMissing => _t(
+      'لم يُضف ملف هذا الأذان في هذه النسخة بعد — سيُستعمل صوت آخر متاح أو صوت النظام',
+      'This recording is not in this build yet — another available sound or the system sound is used');
 }

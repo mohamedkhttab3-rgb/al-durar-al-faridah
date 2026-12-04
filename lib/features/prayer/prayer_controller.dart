@@ -23,6 +23,7 @@ class PrayerController extends ChangeNotifier {
     _madhabKey = Storage.getString(StorageKeys.prayerMadhab) ?? 'auto';
     _adhanOn = Storage.getBool(StorageKeys.prayerAdhanOn, false);
     _adhanSound = Storage.getBool(StorageKeys.prayerAdhanSound, true);
+    _muezzin = Storage.getString(StorageKeys.prayerMuezzin) ?? 'adhan_makkah';
     final saved = Storage.getStringList(StorageKeys.prayerAdhanPrayers);
     _adhanPrayers = saved.isEmpty && !Storage.getBool('${StorageKeys.prayerAdhanPrayers}_set', false)
         ? PrayerKind.values.toSet()
@@ -38,6 +39,7 @@ class PrayerController extends ChangeNotifier {
   late String _madhabKey;
   late bool _adhanOn;
   late bool _adhanSound;
+  late String _muezzin;
   late Set<PrayerKind> _adhanPrayers;
   late int _hijriAdjust;
 
@@ -52,6 +54,16 @@ class PrayerController extends ChangeNotifier {
   String get madhabKey => _madhabKey;
   bool get adhanOn => _adhanOn;
   bool get adhanSound => _adhanSound;
+
+  /// المؤذن المختار: adhan_makkah | adhan_madinah | adhan_cairo.
+  String get muezzin => _muezzin;
+
+  Future<void> setMuezzin(String key) async {
+    _muezzin = key;
+    await Storage.put(StorageKeys.prayerMuezzin, key);
+    notifyListeners();
+    await rescheduleAdhan();
+  }
   Set<PrayerKind> get adhanPrayers => Set.unmodifiable(_adhanPrayers);
 
   /// تعديل التاريخ الهجري بالأيام (-2…+2) لمن يخالف بلده تقويم أم القرى.
@@ -230,6 +242,6 @@ class PrayerController extends ChangeNotifier {
         ));
       }
     }
-    await service.scheduleAdhan(events, withSound: _adhanSound, t: t);
+    await service.scheduleAdhan(events, withSound: _adhanSound, t: t, muezzin: _muezzin);
   }
 }
