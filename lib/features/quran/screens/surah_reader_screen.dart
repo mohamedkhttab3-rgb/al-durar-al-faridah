@@ -283,21 +283,9 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                       itemCount: 604,
                       onPageChanged: _onPageChanged,
                       // مصحف المدينة بخطوط صفحاته المطبوعة إن توفرت، وإلا الخط الرقمي بنفس توزيع الأسطر.
-                      itemBuilder: (context, index) => v2 != null
-                          ? MushafV2PageView(
-                              key: ValueKey<String>('v2-$index'),
-                              pageNumber: index + 1,
-                              data: v2,
-                              repo: repo,
-                              fontScale: settings.fontScale,
-                              colorNames: settings.highlightJalalah,
-                              selected: _selected,
-                              highlight: _highlight,
-                              bookmark: bookmarkKey,
-                              onTap: (_, __) => _toggleBars(),
-                              onLongPress: _onAyahLongPress,
-                            )
-                          : MushafPageView(
+                      itemBuilder: (context, index) {
+                        // الخط الرقمي بنفس توزيع الأسطر: يُعرض إن لم يتوفر خط الصفحة المطبوع بعد
+                        Widget digital(BuildContext _) => MushafPageView(
                               key: ValueKey<int>(index),
                               page: repo.mushafPages[index],
                               repo: repo,
@@ -309,7 +297,23 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                               bookmark: bookmarkKey,
                               onLongPress: _onAyahLongPress,
                               onTap: (_, __) => _toggleBars(),
-                            ),
+                            );
+                        if (v2 == null) return digital(context);
+                        return MushafV2PageView(
+                          key: ValueKey<String>('v2-$index'),
+                          pageNumber: index + 1,
+                          data: v2,
+                          repo: repo,
+                          fontScale: settings.fontScale,
+                          colorNames: settings.highlightJalalah,
+                          selected: _selected,
+                          highlight: _highlight,
+                          bookmark: bookmarkKey,
+                          onTap: (_, __) => _toggleBars(),
+                          onLongPress: _onAyahLongPress,
+                          fallback: repo.mushafPages.length == 604 ? digital : null,
+                        );
+                      },
                     ),
                   ),
                 ),

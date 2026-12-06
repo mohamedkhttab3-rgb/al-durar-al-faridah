@@ -43,6 +43,7 @@ Future<void> main() async {
   _patchAndroidManifest();
   _copyAdhanSound();
   _patchAndroidGradle();
+  _patchAndroidSigning();
   _patchIosInfoPlist();
   _patchIosAppDelegate();
 
@@ -74,6 +75,8 @@ void _patchAndroidManifest() {
   // الأذونات: إظهار الإشعارات (أندرويد 13+) وإعادة جدولتها بعد إعادة تشغيل الجهاز
   const permissions = [
     'android.permission.POST_NOTIFICATIONS',
+    // تنزيل خطوط صفحات المصحف عند الحاجة
+    'android.permission.INTERNET',
     'android.permission.RECEIVE_BOOT_COMPLETED',
     'android.permission.VIBRATE',
     // مواقيت الصلاة: تحديد الموقع (GPS) ومنبّهات دقيقة للأذان
@@ -153,6 +156,53 @@ void _patchAndroidGradle() {
   } else {
     stdout.writeln('• ${file.path} مُعدّ مسبقاً');
   }
+}
+
+/// توقيع ثابت لنسخ أندرويد: بدونه يوقَّع كل بناء بمفتاح عشوائي فيرفض الهاتف تثبيت التحديث
+/// فوق النسخة السابقة. المفتاح يأتي من سر المستودع DURAR_KEYSTORE (يُفك إلى مسار DURAR_KEYSTORE_PATH).
+void _patchAndroidSigning() {
+  final src = Platform.environment['DURAR_KEYSTORE_PATH'];
+  if (src == null || src.isEmpty || !File(src).existsSync() || File(src).lengthSync() < 100) {
+    stdout.writeln('• لا يوجد مفتاح توقيع ثابت (سر DURAR_KEYSTORE) — سيُستعمل مفتاح التطوير');
+    return;
+  }
+  File(src).copySync('android/app/upload.p12');
+  final kts = File('android/app/build.gradle.kts');
+  final isKts = kts.existsSync();
+  final file = isKts ? kts : File('android/app/build.gradle');
+  if (!file.existsSync()) return;
+  var s = file.readAsStringSync();
+  if (s.contains('upload.p12')) return;
+  const pass = 'durar-faridah-2026';
+  final config = isKts
+      ? '''
+    signingConfigs {
+        create("release") {
+            storeFile = file("upload.p12")
+            storePassword = "$pass"
+            keyAlias = "durar"
+            keyPassword = "$pass"
+            storeType = "pkcs12"
+        }
+    }
+'''
+      : '''
+    signingConfigs {
+        release {
+            storeFile = file("upload.p12")
+            storePassword = "$pass"
+            keyAlias = "durar"
+            keyPassword = "$pass"
+            storeType = "pkcs12"
+        }
+    }
+''';
+  s = s.replaceFirst(RegExp(r'\n(\s*)buildTypes\s*\{'), '\n${config.trimRight()}\n\n    buildTypes {');
+  s = s.replaceAll(
+      RegExp(r'signingConfig\s*=?\s*signingConfigs\.(debug|getByName\("debug"\))'),
+      isKts ? 'signingConfig = signingConfigs.getByName("release")' : 'signingConfig = signingConfigs.release');
+  file.writeAsStringSync(s);
+  stdout.writeln('✓ توقيع ثابت لنسخ أندرويد (upload.p12)');
 }
 
 /// ينسخ أصوات الأذان والإقامة من assets/sounds إلى مورد أندرويد res/raw لتكون أصوات الإشعارات.

@@ -21,6 +21,7 @@ dependencies:
   flutter_timezone: ^3.0.1
   share_plus: ^10.1.4                  # مشاركة النص والصورة
   path_provider: ^2.1.5
+  crypto: ^3.0.3                       # التحقق من خطوط المصحف المنزّلة (SHA-256)
   # الموقع (GPS) لمواقيت الصلاة — نسخ مثبّتة لأنها المتوافقة مع Flutter 3.24.5
   geolocator: 13.0.2
   # حسّاسا المغناطيس والتسارع لبوصلة القبلة — نسخة مثبّتة متوافقة مع Flutter 3.24.5
@@ -35,6 +36,8 @@ dependency_overrides:
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:                    # اختبار الأذان على محاكي أندرويد حقيقي
     sdk: flutter
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.1      # توليد أيقونات أندرويد و iOS

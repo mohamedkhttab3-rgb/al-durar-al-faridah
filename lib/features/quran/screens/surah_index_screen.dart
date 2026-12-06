@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/arabic_text.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/ornaments.dart';
+import '../data/mushaf_v2.dart';
 import '../data/quran_models.dart';
 import '../data/quran_repository.dart';
 import '../widgets/quran_widgets.dart';
@@ -145,6 +147,11 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverToBoxAdapter(child: _continueCard(repo, last)),
       ),
+      if (!kIsWeb && repo.mushafV2 != null)
+        const SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+          sliver: SliverToBoxAdapter(child: _MushafDownloadCard()),
+        ),
       if (mark != null && repo.surah(mark.surah) != null)
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -380,6 +387,88 @@ class _SurahTile extends StatelessWidget {
               s.pageShort(surah.startPage),
               style: theme.textTheme.bodySmall?.copyWith(color: AppColors.gold, fontWeight: FontWeight.w700),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// تنزيل خطوط مصحف المدينة كاملة للقراءة دون إنترنت. يختفي بعد اكتمال التنزيل.
+class _MushafDownloadCard extends StatefulWidget {
+  const _MushafDownloadCard();
+
+  @override
+  State<_MushafDownloadCard> createState() => _MushafDownloadCardState();
+}
+
+class _MushafDownloadCardState extends State<_MushafDownloadCard> {
+  final _d = QcfDownloader.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _d.addListener(_changed);
+    _d.check();
+    QcfFonts.manifest().then((_) => _changed());
+  }
+
+  @override
+  void dispose() {
+    _d.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    if (_d.complete) return const SizedBox.shrink();
+    final mb = (QcfFonts.totalBytes / 1048576).round();
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.download_for_offline_rounded, color: AppColors.gold),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(s.mushafDownloadTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _d.failed ? s.mushafDownloadFailed : s.mushafDownloadDesc(mb),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.6),
+            ),
+            const SizedBox(height: 10),
+            if (_d.running) ...[
+              LinearProgressIndicator(value: _d.progress, minHeight: 6, borderRadius: BorderRadius.circular(6)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: Text(s.mushafDownloadProgress(_d.saved, QcfDownloader.pages))),
+                  TextButton(onPressed: _d.cancel, child: Text(s.cancel)),
+                ],
+              ),
+            ] else
+              FilledButton.icon(
+                onPressed: _d.start,
+                icon: const Icon(Icons.download_rounded),
+                label: Text(_d.saved > 0
+                    ? s.mushafDownloadResume(_d.saved, QcfDownloader.pages)
+                    : s.mushafDownloadButton),
+              ),
           ],
         ),
       ),

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/arabic_text.dart';
 import '../data/mushaf_v2.dart';
@@ -26,6 +28,7 @@ class MushafV2PageView extends StatefulWidget {
     required this.bookmark,
     required this.onTap,
     required this.onLongPress,
+    this.fallback,
   });
 
   final int pageNumber;
@@ -38,6 +41,9 @@ class MushafV2PageView extends StatefulWidget {
   final AyahKey? selected;
   final AyahKey? highlight;
   final AyahKey? bookmark;
+
+  /// تُعرض إن لم يتوفر خط الصفحة بعد (لا إنترنت ولم يُحفظ): نفس الصفحة بالخط الرقمي.
+  final WidgetBuilder? fallback;
   final void Function(int surah, int ayah) onTap;
   final void Function(int surah, int ayah) onLongPress;
 
@@ -136,6 +142,28 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+          }
+          if (snap.data != true && widget.fallback != null) {
+            return Stack(
+              children: [
+                Positioned.fill(child: widget.fallback!(context)),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: MediaQuery.viewPaddingOf(context).bottom + 8,
+                  child: Center(
+                    child: ActionChip(
+                      avatar: const Icon(Icons.cloud_download_outlined, size: 18),
+                      label: Text(S.of(context).mushafFontOffline, style: const TextStyle(fontSize: 12)),
+                      onPressed: () {
+                        QcfFonts.retryNow();
+                        setState(() => _ready = _load());
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            );
           }
           return _page(context, palette, brightness);
         },

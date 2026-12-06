@@ -278,8 +278,12 @@ class NotificationService {
   /// هل يمكن جدولة منبّهات دقيقة (أندرويد 12+ يحتاج إذن «المنبّهات والتذكيرات»)؟
   Future<bool> canScheduleExact() async {
     if (!_ready || !Platform.isAndroid) return true;
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    return await android?.canScheduleExactNotifications() ?? true;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.canScheduleExactNotifications() ?? true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// يفتح شاشة إذن المنبّهات الدقيقة في إعدادات النظام (أندرويد 12+).
@@ -355,8 +359,13 @@ class NotificationService {
           e.body,
           tz.TZDateTime.from(e.time, tz.local),
           _details(t, kind: e.kind, withSound: withSound, sound: e.sound),
-          androidScheduleMode:
-              exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+          // الأذان: منبّه «ساعة» (setAlarmClock) — أدق وأثبت أنواع المنبّهات في أندرويد،
+          // لا يؤخّره توفير الطاقة. الإقامة والأذكار: منبّه دقيق عادي.
+          androidScheduleMode: !exact
+              ? AndroidScheduleMode.inexactAllowWhileIdle
+              : e.kind == AlertKind.adhan
+                  ? AndroidScheduleMode.alarmClock
+                  : AndroidScheduleMode.exactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
           payload: e.payload,
         );

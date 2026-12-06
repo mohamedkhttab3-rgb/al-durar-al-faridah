@@ -363,6 +363,12 @@ class _AdhanCard extends StatelessWidget {
               onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute<void>(builder: (_) => const ReminderSettingsScreen())),
             ),
+            const Divider(height: 1),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.battery_saver_outlined),
+              title: Text(s.batteryTip, style: const TextStyle(fontSize: 12.5, height: 1.6)),
+            ),
             if (!exactOk) ...[
               const Divider(height: 1),
               ListTile(

@@ -235,16 +235,20 @@ class PrayerController extends ChangeNotifier {
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 25)),
       );
 
-      final db = await CityDb.load();
-      final near = db.nearest(pos.latitude, pos.longitude);
-      String name;
+      // من هنا الموقع معروف: أي خطأ في التسمية لا يُعدّ فشلاً في تحديد الموقع
+      String name = '${pos.latitude.toStringAsFixed(2)}°, ${pos.longitude.toStringAsFixed(2)}°';
       String? country;
-      if (near != null && near.$2 <= 120) {
-        name = near.$1.label(s.isAr);
-        country = near.$1.countryCode;
-      } else {
-        name = '${pos.latitude.toStringAsFixed(2)}°, ${pos.longitude.toStringAsFixed(2)}°';
-        country = near != null && near.$2 <= 600 ? near.$1.countryCode : null;
+      try {
+        final db = await CityDb.load();
+        final near = db.nearest(pos.latitude, pos.longitude);
+        if (near != null && near.$2 <= 120) {
+          name = near.$1.label(s.isAr);
+          country = near.$1.countryCode;
+        } else {
+          country = near != null && near.$2 <= 600 ? near.$1.countryCode : null;
+        }
+      } catch (e) {
+        debugPrint('PrayerController.useGps(name): $e');
       }
       await setLocation(lat: pos.latitude, lng: pos.longitude, place: name, countryCode: country);
       return LocateResult.ok;
@@ -307,26 +311,40 @@ class PrayerController extends ChangeNotifier {
 
   // ───────────── جدولة الأذان ─────────────
 
-  /// عدد الأيام المجدولة مقدماً. iOS يسمح بـ 64 إشعاراً معلّقاً فقط (منها تذكيرا الصباح والمساء).
-  int _daysAhead(int perDay) {
-    if (defaultTargetPlatform != TargetPlatform.iOS) return 14;
-    if (perDay == 0) return 1;
-    return (62 ~/ perDay).clamp(1, 12).toInt();
+  /// عدد أيام الأذان المجدولة مقدماً، وعدد أيام الإقامة والأذكار.
+  /// أندرويد: أذان 30 يوماً (150 منبّهاً) + إقامة/أذكار 7 أيام — أقل من حد 500 منبّه لبعض الأجهزة.
+  /// iOS: 64 إشعاراً معلّقاً فقط (منها تذكيرا الصباح والمساء وتنبيه التجديد).
+  (int, int) _window() {
+    final n = _adhanPrayers.length;
+    final extras = (_iqamaOn ? 1 : 0) + (_afterAzkarOn ? 1 : 0);
+    if (defaultTargetPlatform != TargetPlatform.iOS) return (30, 7);
+    if (n == 0) return (1, 1);
+    final days = (61 ~/ (n * (1 + extras))).clamp(1, 12).toInt();
+    return (days, days);
   }
 
   /// يعيد جدولة تنبيهات الأذان والإقامة وأذكار ما بعد الصلاة للأيام القادمة.
-  /// يُستدعى عند فتح التطبيق وعند تغيّر أي إعداد.
+  /// يُستدعى عند فتح التطبيق وعند تغيّر أي إعداد. لا يرمي أخطاء أبداً.
   Future<void> rescheduleAdhan() async {
+    try {
+      await _reschedule();
+    } catch (e) {
+      debugPrint('PrayerController.rescheduleAdhan: $e');
+    }
+  }
+
+  Future<void> _reschedule() async {
     final service = NotificationService.instance;
     final t = S.forCode(Storage.getString(StorageKeys.languageCode) ?? 'ar');
     if (!_adhanOn || !hasLocation) {
       await service.scheduleAdhan(const [], withSound: false, t: t);
       return;
     }
-    final perDay = _adhanPrayers.length * (1 + (_iqamaOn ? 1 : 0) + (_afterAzkarOn ? 1 : 0));
+    final (adhanDays, extraDays) = _window();
     final now = DateTime.now();
     final events = <AdhanEvent>[];
-    for (var d = 0; d < _daysAhead(perDay); d++) {
+    DateTime? lastAdhan;
+    for (var d = 0; d < adhanDays; d++) {
       final day = dayFor(now.add(Duration(days: d)));
       if (day == null) continue;
       for (final kind in PrayerKind.values) {
@@ -343,6 +361,8 @@ class PrayerController extends ChangeNotifier {
           body: t.adhanBody(_place),
           sound: kind == PrayerKind.fajr ? fajrMuezzin : muezzin,
         ));
+        lastAdhan = time;
+        if (d >= extraDays) continue;
         final iqama = time.add(Duration(minutes: iqamaMinutes(kind)));
         if (_iqamaOn && !jumuah) {
           events.add(AdhanEvent(
@@ -365,6 +385,16 @@ class PrayerController extends ChangeNotifier {
           ));
         }
       }
+    }
+    // إن لم يُفتح التطبيق حتى آخر يوم مجدول: تذكير بفتحه لتجديد المواعيد
+    if (lastAdhan != null) {
+      events.add(AdhanEvent(
+        id: 4900,
+        time: lastAdhan.add(const Duration(minutes: 30)),
+        title: t.renewTitle,
+        body: t.renewBody,
+        kind: AlertKind.afterAzkar,
+      ));
     }
     await service.scheduleAdhan(events, withSound: _adhanSound, t: t);
   }

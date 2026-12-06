@@ -37,11 +37,23 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Mushaf page fonts (KFGQPC QCF V2)
-        run: bash tools/fetch_qcf_fonts.sh 2>&1 | tee -a build.log
+      # خطوط صفحات المصحف لا تُضمَّن في APK (تُنزَّل داخل التطبيق عند الحاجة وتُحفظ) — يقلّ الحجم ~130 ميجا
 
       - name: Get packages
         run: flutter pub get 2>&1 | tee -a build.log
+
+      # مفتاح توقيع ثابت (سر المستودع DURAR_KEYSTORE) حتى يُثبَّت كل تحديث فوق النسخة السابقة
+      - name: Signing key
+        env:
+          DURAR_KEYSTORE: ${{ secrets.DURAR_KEYSTORE }}
+        run: |
+          if [ -n "$DURAR_KEYSTORE" ]; then
+            echo "$DURAR_KEYSTORE" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.p12"
+            echo "DURAR_KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
+            echo "✓ signing key found" | tee -a build.log
+          else
+            echo "• DURAR_KEYSTORE secret not set — debug signing" | tee -a build.log
+          fi
 
       - name: Create and configure android/ios folders
         run: dart run tools/setup_platforms.dart 2>&1 | tee -a build.log
@@ -55,11 +67,15 @@ jobs:
       - name: Unit tests
         run: flutter test 2>&1 | tee -a build.log
 
+      # كل هواتف أندرويد (ARM 32 و 64 بت)؛ بدون x86_64 الخاص بالمحاكيات، وبدون رموز التصحيح
       - name: Build APK (all Android phones)
-        run: flutter build apk --release 2>&1 | tee -a build.log
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --split-debug-info=build/symbols 2>&1 | tee -a build.log
 
       - name: Rename APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk AlDurarAlFaridah.apk
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk AlDurarAlFaridah.apk
+          ls -la AlDurarAlFaridah.apk | tee -a build.log
+          keytool -printcert -jarfile AlDurarAlFaridah.apk | grep -i "SHA256" | tee -a build.log || true
 
       - name: Save build log on failure
         if: failure()
@@ -85,6 +101,63 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Al-Durar Al-Faridah — build ${{ github.run_number }}
           files: AlDurarAlFaridah.apk
+
+  alarm-test:
+    name: Adhan on-time test (Android ${{ matrix.api }} emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 34]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Prepare app
+        run: |
+          flutter pub get
+          dart run tools/setup_platforms.dart
+
+      - name: Run adhan test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/run_alarm_test.sh 2>&1 | tee alarm_test.log
+
+      - name: Publish test log
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp alarm_test.log /tmp/alarm_test.log 2>/dev/null || echo "no log" > /tmp/alarm_test.log
+          echo "result: ${{ job.status }}" >> /tmp/alarm_test.log
+          git checkout --orphan alarm-test-log-${{ matrix.api }}
+          git rm -rf --cached . > /dev/null
+          cp /tmp/alarm_test.log alarm_test.log
+          git add -f alarm_test.log
+          git commit -m "alarm test log ${{ github.run_number }} api ${{ matrix.api }}"
+          git push -f origin alarm-test-log-${{ matrix.api }}
 
   web:
     name: Web (iPhone) + download page
@@ -154,9 +227,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-
-      - name: Mushaf page fonts (KFGQPC QCF V2)
-        run: bash tools/fetch_qcf_fonts.sh 2>&1 | tee -a build.log
 
       - name: Get packages
         run: flutter pub get 2>&1 | tee -a build.log

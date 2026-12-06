@@ -24,4 +24,5 @@ class DataAssets {
   static const tafsir = 'assets/data/tafsir_muyassar.json';
   static const extras = 'assets/data/extras.json';
   static const mushafV2 = 'assets/data/mushaf_v2.json';
+  static const qcfHashes = 'assets/data/qcf2_sha256.json';
 }

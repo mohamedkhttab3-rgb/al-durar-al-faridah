@@ -369,6 +369,24 @@ class S {
   String get webNoAdhan => _t(
       'هذه نسخة الويب: المواقيت تعمل، لكن صوت الأذان والإقامة والتذكير يحتاج تطبيق أندرويد (المتصفح لا ينبّه والتطبيق مغلق).',
       'This is the web version: prayer times work, but adhan, iqama and reminders need the Android app.');
+  String get mushafFontOffline =>
+      _t('يُعرض بالخط الرقمي — اتصل بالإنترنت لتحميل خط الصفحة', 'Shown in the digital font — connect to load this page');
+  String get mushafDownloadTitle => _t('تحميل المصحف للقراءة دون إنترنت', 'Download the Mushaf for offline reading');
+  String mushafDownloadDesc(int mb) => _t(
+      'خطوط صفحات مصحف المدينة (حوالي $mb ميجا) تُحمَّل مرة واحدة ثم يعمل المصحف دون إنترنت. يُفضَّل على الواي فاي. (كل صفحة تفتحها تُحفظ تلقائياً أيضاً.)',
+      'The Madinah Mushaf page fonts (about $mb MB) download once, then the Mushaf works offline. Wi-Fi recommended.');
+  String get mushafDownloadButton => _t('تحميل المصحف كاملاً', 'Download the full Mushaf');
+  String mushafDownloadResume(int done, int total) =>
+      _t('إكمال التحميل ($done من $total)', 'Resume download ($done of $total)');
+  String mushafDownloadProgress(int done, int total) => _t('تم $done من $total صفحة', '$done of $total pages');
+  String get mushafDownloadFailed =>
+      _t('توقف التحميل — تأكد من الاتصال بالإنترنت ثم اضغط «إكمال التحميل».', 'Download stopped — check your connection and resume.');
+  String get renewTitle => _t('افتح التطبيق لتجديد مواعيد الأذان', 'Open the app to renew adhan times');
+  String get renewBody =>
+      _t('مواعيد الأذان مجدولة شهراً مقدماً؛ افتح التطبيق مرة ليستمر الأذان.', 'Adhan alerts are scheduled a month ahead; open the app to continue.');
+  String get batteryTip => _t(
+      'لضمان الأذان في وقته على بعض الأجهزة (شاومي، أوبو، هواوي، سامسونج): اسمح للتطبيق بالتشغيل التلقائي واجعل البطارية «غير مقيّدة» من إعدادات التطبيق.',
+      'On some phones (Xiaomi, Oppo, Huawei, Samsung), allow autostart and set battery to “Unrestricted” for on-time adhan.');
   String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'
