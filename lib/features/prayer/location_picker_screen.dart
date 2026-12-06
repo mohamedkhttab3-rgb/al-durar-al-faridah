@@ -122,8 +122,12 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         ? const <Country>[]
         : db.countries.where((c) {
             if (q.isEmpty) return true;
-            return ArabicText.normalize(c.nameAr).contains(q) || ArabicText.latinKey(c.nameEn).contains(qLatin);
+            // ملاحظة: البحث بالعربية يجعل المفتاح اللاتيني فارغاً — لا يُطابَق به حينئذ
+            return ArabicText.normalize(c.nameAr).contains(q) ||
+                (qLatin.isNotEmpty && ArabicText.latinKey(c.nameEn).contains(qLatin));
           }).toList();
+    // البحث عن مدينة مباشرة من هنا أيضاً (مثل «الخرج» أو «Riyadh»)
+    final cityHits = db == null || _search.text.trim().length < 2 ? const <City>[] : db.search(_search.text);
     if (db != null && s.isAr) {
       countries.sort((a, b) => a.nameAr.compareTo(b.nameAr));
     }
@@ -157,7 +161,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search),
-                    hintText: s.searchCountry,
+                    hintText: s.searchCountryOrCity,
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
@@ -168,11 +172,15 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           Expanded(
             child: db == null
                 ? const LoadingView()
-                : countries.isEmpty
+                : countries.isEmpty && cityHits.isEmpty
                     ? Center(child: Text(s.noResults))
                     : ListView.builder(
-                        itemCount: countries.length,
+                        itemCount: countries.length + cityHits.length,
                         itemBuilder: (context, i) {
+                          if (i >= countries.length) {
+                            final city = cityHits[i - countries.length];
+                            return _CityTile(city: city, country: db.country(city.countryCode), popTwice: false);
+                          }
                           final c = countries[i];
                           return ListTile(
                             leading: const Icon(Icons.public_rounded, color: AppColors.gold),
@@ -181,7 +189,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                             trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: () async {
                               final done = await Navigator.of(context).push<bool>(
-                                MaterialPageRoute(builder: (_) => _CityListScreen(country: c)),
+                                MaterialPageRoute(builder: (_) => _CityListScreen(country: c, db: db)),
                               );
                               if (done == true && context.mounted) Navigator.of(context).pop();
                             },
@@ -196,9 +204,10 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 }
 
 class _CityListScreen extends StatefulWidget {
-  const _CityListScreen({required this.country});
+  const _CityListScreen({required this.country, required this.db});
 
   final Country country;
+  final CityDb db;
 
   @override
   State<_CityListScreen> createState() => _CityListScreenState();
@@ -217,13 +226,9 @@ class _CityListScreenState extends State<_CityListScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final raw = _search.text.trim();
-    final q = ArabicText.normalize(raw);
-    final qLatin = ArabicText.latinKey(raw);
-    final cities = widget.country.cities.where((c) {
-      if (raw.isEmpty) return true;
-      return (c.nameAr.isNotEmpty && ArabicText.normalize(c.nameAr).contains(q)) ||
-          ArabicText.latinKey(c.name).contains(qLatin);
-    }).toList();
+    final cities = raw.isEmpty
+        ? widget.country.cities
+        : widget.db.search(raw, countryCode: widget.country.code, limit: 200);
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.country.label(s.isAr))),
@@ -248,29 +253,51 @@ class _CityListScreenState extends State<_CityListScreen> {
                 : ListView.builder(
                     itemCount: cities.length,
                     itemBuilder: (context, i) {
-                      final c = cities[i];
-                      final main = c.label(s.isAr);
-                      final other = s.isAr ? c.name : c.nameAr;
-                      return ListTile(
-                        title: Text(main),
-                        subtitle: other.isEmpty || other == main ? null : Text(other),
-                        onTap: () async {
-                          await context.read<PrayerController>().setLocation(
-                                lat: c.lat,
-                                lng: c.lng,
-                                place: main,
-                                countryCode: c.countryCode,
-                              );
-                          if (!context.mounted) return;
-                          showSnack(context, s.locationSaved);
-                          Navigator.of(context).pop(true);
-                        },
-                      );
+                      return _CityTile(city: cities[i], country: null, popTwice: true);
                     },
                   ),
           ),
         ],
       ),
+    );
+  }
+}
+
+
+/// مدينة في القائمة: الضغط يحفظها فوراً ويرجع لشاشة المواقيت.
+class _CityTile extends StatelessWidget {
+  const _CityTile({required this.city, required this.country, required this.popTwice});
+
+  final City city;
+  final Country? country;
+
+  /// من شاشة مدن الدولة: نرجع شاشتين (المدن ثم الدول).
+  final bool popTwice;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final main = city.label(s.isAr);
+    final other = s.isAr ? city.name : city.nameAr;
+    final parts = [
+      if (country != null) country!.label(s.isAr),
+      if (other.isNotEmpty && other != main) other,
+    ];
+    return ListTile(
+      leading: const Icon(Icons.location_city_rounded, color: AppColors.gold),
+      title: Text(main),
+      subtitle: parts.isEmpty ? null : Text(parts.join(' • ')),
+      onTap: () async {
+        await context.read<PrayerController>().setLocation(
+              lat: city.lat,
+              lng: city.lng,
+              place: main,
+              countryCode: city.countryCode,
+            );
+        if (!context.mounted) return;
+        showSnack(context, s.locationSavedPlace(main));
+        Navigator.of(context).pop(true);
+      },
     );
   }
 }

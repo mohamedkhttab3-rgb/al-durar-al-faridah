@@ -387,6 +387,8 @@ class S {
   String get batteryTip => _t(
       'لضمان الأذان في وقته على بعض الأجهزة (شاومي، أوبو، هواوي، سامسونج): اسمح للتطبيق بالتشغيل التلقائي واجعل البطارية «غير مقيّدة» من إعدادات التطبيق.',
       'On some phones (Xiaomi, Oppo, Huawei, Samsung), allow autostart and set battery to “Unrestricted” for on-time adhan.');
+  String get searchCountryOrCity => _t('ابحث عن دولة أو مدينة…', 'Search a country or city…');
+  String locationSavedPlace(String place) => _t('تم حفظ الموقع: $place', 'Location saved: $place');
   String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'

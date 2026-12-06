@@ -89,4 +89,67 @@ class ArabicText {
   /// إزالة رقم الآية من آخر النص العثماني (يُستخدم لعرض البسملة كترويسة).
   static String stripTrailingAyahNumber(String text) =>
       text.replaceFirst(RegExp(r'\s*[٠-٩]+\s*$'), '');
+
+  // ───────────── مطابقة الأسماء بالنطق (عربي ↔ لاتيني) ─────────────
+  // لأسماء المدن المكتوبة بالإنجليزية فقط: «الخرج» تطابق «Al Kharj» و«الرياض» تطابق «Riyadh».
+  // كل اسم يُحوَّل إلى هيكل من مجموعات الحروف الساكنة (دون حروف العلة وأداة التعريف).
+
+  static const _arSkel = {
+    'ب': 'B', 'ت': 'T', 'ط': 'T', 'ث': 'T', 'ج': 'J', 'ح': 'H', 'ه': 'H', 'خ': 'K', 'ق': 'K', 'ك': 'K',
+    'د': 'D', 'ض': 'D', 'ذ': 'D', 'ز': 'D', 'ظ': 'D', 'ر': 'R', 'س': 'S', 'ص': 'S', 'ش': 'X', 'غ': 'G',
+    'ف': 'F', 'ل': 'L', 'م': 'M', 'ن': 'N',
+  };
+
+  static String _collapse(String k) {
+    final b = StringBuffer();
+    for (var i = 0; i < k.length; i++) {
+      if (i == 0 || k[i] != k[i - 1]) b.write(k[i]);
+    }
+    return b.toString();
+  }
+
+  /// هيكل النطق لاسم عربي أو لاتيني (كلمات مفصولة بمسافة).
+  static final RegExp _wordSep = RegExp(r"[\s\-‐’‘'`,./]+");
+
+  static String skeleton(String input) {
+    if (input.isEmpty) return '';
+    final isArabic = RegExp('[ء-ي]').hasMatch(input);
+    final words = <String>[];
+    if (isArabic) {
+      for (var w in normalize(input).split(' ')) {
+        if (w.startsWith('ال') && w.length > 3) w = w.substring(2);
+        if (w.endsWith('ه') && w.length > 2) w = w.substring(0, w.length - 1); // التاء المربوطة
+        final k = StringBuffer();
+        for (final ch in w.split('')) {
+          k.write(_arSkel[ch] ?? '');
+        }
+        if (k.isNotEmpty) words.add(_collapse(k.toString()));
+      }
+    } else {
+      const articles = {'al', 'el', 'ad', 'ar', 'as', 'at', 'az', 'an', 'ash', 'adh', 'ath', 'aş', 'ez', 'es', 'er'};
+      for (var w in input.split(_wordSep).map(latinKey)) {
+        w = w.replaceAll(RegExp(r'[0-9]'), '');
+        if (w.isEmpty || articles.contains(w)) continue;
+        if (w.startsWith('al') && w.length > 4 && !'aeiou'.contains(w[2])) w = w.substring(2); // Alkharj
+        w = w
+            .replaceAll('kh', 'K')
+            .replaceAll('sh', 'X')
+            .replaceAll('ch', 'X')
+            .replaceAll('th', 'T')
+            .replaceAll('dh', 'D')
+            .replaceAll('gh', 'G');
+        if (w.length > 2 && w.endsWith('h') && 'aeiou'.contains(w[w.length - 2])) w = w.substring(0, w.length - 1);
+        const m = {
+          'b': 'B', 'p': 'B', 't': 'T', 'j': 'J', 'g': 'J', 'h': 'H', 'k': 'K', 'q': 'K', 'c': 'K', 'd': 'D',
+          'z': 'D', 'r': 'R', 's': 'S', 'x': 'KS', 'f': 'F', 'v': 'F', 'l': 'L', 'm': 'M', 'n': 'N',
+        };
+        final k = StringBuffer();
+        for (final ch in w.split('')) {
+          k.write(m[ch] ?? (ch.toUpperCase() == ch && ch.toLowerCase() != ch ? ch : ''));
+        }
+        if (k.isNotEmpty) words.add(_collapse(k.toString()));
+      }
+    }
+    return words.join(' ');
+  }
 }

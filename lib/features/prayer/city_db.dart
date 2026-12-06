@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../core/constants.dart';
 import '../../core/data/load_status.dart';
+import '../../core/utils/arabic_text.dart';
 
 class City {
   const City(this.name, this.nameAr, this.lat, this.lng, this.countryCode);
@@ -62,6 +63,72 @@ class CityDb {
       out.add(Country(code, asString(c['ar']), asString(c['en']), List.unmodifiable(cities)));
     }
     return List.unmodifiable(out);
+  }
+
+  /// أولوية الدول في نتائج البحث (العربية أولاً).
+  static const _priority = [
+    'SA', 'EG', 'AE', 'KW', 'QA', 'BH', 'OM', 'JO', 'PS', 'IQ', 'SY', 'LB', 'YE', 'SD', 'LY', 'TN', 'DZ', 'MA',
+  ];
+
+  List<(City, String, String, String)>? _index; // (مدينة، اسم عربي مطبّع، مفتاح لاتيني، هيكل النطق)
+
+  List<(City, String, String, String)> get _searchIndex => _index ??= [
+        for (final c in countries)
+          for (final city in c.cities)
+            (
+              city,
+              ArabicText.normalize(city.nameAr),
+              ArabicText.latinKey(city.name),
+              ArabicText.skeleton(city.name),
+            ),
+      ];
+
+  /// بحث المدن بالعربية أو الإنجليزية، ومطابقة النطق للمدن ذات الاسم اللاتيني فقط
+  /// (مثل «الخرج» ← Al Kharj). [countryCode] لحصر البحث في دولة.
+  List<City> search(String query, {String? countryCode, int limit = 60}) {
+    final raw = query.trim();
+    if (raw.isEmpty) return const [];
+    final q = ArabicText.normalize(raw);
+    final qLatin = ArabicText.latinKey(raw);
+    final qSkel = ArabicText.skeleton(raw);
+    final useSkel = qSkel.replaceAll(' ', '').length >= 2;
+    final hits = <(int, int, City)>[];
+    for (final (city, ar, latin, skel) in _searchIndex) {
+      if (countryCode != null && city.countryCode != countryCode) continue;
+      int? rank;
+      if (q.isNotEmpty && ar.isNotEmpty) {
+        if (ar == q) {
+          rank = 0;
+        } else if (ar.startsWith(q)) {
+          rank = 1;
+        } else if (ar.contains(q)) {
+          rank = 3;
+        }
+      }
+      if (rank == null && qLatin.isNotEmpty) {
+        if (latin == qLatin) {
+          rank = 0;
+        } else if (latin.startsWith(qLatin)) {
+          rank = 1;
+        } else if (latin.contains(qLatin)) {
+          rank = 3;
+        }
+      }
+      if (rank == null && useSkel && skel.isNotEmpty) {
+        if (skel == qSkel) {
+          rank = 2;
+        } else if (skel.startsWith(qSkel)) {
+          rank = 4;
+        } else if (skel.contains(' $qSkel')) {
+          rank = 5;
+        }
+      }
+      if (rank == null) continue;
+      final p = _priority.indexOf(city.countryCode);
+      hits.add((rank, p < 0 ? 99 : p, city));
+    }
+    hits.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+    return [for (final h in hits.take(limit)) h.$3];
   }
 
   Country? country(String? code) {

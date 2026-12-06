@@ -39,6 +39,7 @@ void main() {
     final c = PrayerController();
     await c.setLocation(lat: 24.7136, lng: 46.6753, place: 'الرياض', countryCode: 'SA');
     expect(await c.setAdhanOn(true), isTrue);
+    await c.rescheduleAdhan(); // الجدولة تعمل في الخلفية — ننتظرها هنا
     final pending = await FlutterLocalNotificationsPlugin().pendingNotificationRequests();
     final adhan = pending.where((p) => p.id >= 2000 && p.id < 3000).length;
     final iqama = pending.where((p) => p.id >= 3000 && p.id < 4000).length;

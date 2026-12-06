@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -89,14 +91,14 @@ class PrayerController extends ChangeNotifier {
     _muezzin = key;
     await Storage.put(StorageKeys.prayerMuezzin, key);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   Future<void> setFajrMuezzin(String key) async {
     _fajrMuezzin = key;
     await Storage.put(StorageKeys.prayerFajrMuezzin, key);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   bool get iqamaOn => _iqamaOn;
@@ -107,21 +109,21 @@ class PrayerController extends ChangeNotifier {
     _iqamaOn = v;
     await Storage.put(StorageKeys.prayerIqamaOn, v);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   Future<void> setIqamaMinutes(PrayerKind k, int minutes) async {
     _iqamaMinutes[k] = minutes.clamp(1, 60).toInt();
     await Storage.put(StorageKeys.prayerIqama(k.name), _iqamaMinutes[k]!);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   Future<void> setAfterAzkarOn(bool v) async {
     _afterAzkarOn = v;
     await Storage.put(StorageKeys.prayerAfterAzkarOn, v);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   /// أول تشغيل بعد التحديث: تفعيل تنبيهات الأذان والإقامة والأذكار مرة واحدة.
@@ -141,7 +143,7 @@ class PrayerController extends ChangeNotifier {
     if (!m.enabled) await service.saveMorning(ReminderSetting(enabled: true, minutesOfDay: m.minutesOfDay));
     if (!e.enabled) await service.saveEvening(ReminderSetting(enabled: true, minutesOfDay: e.minutesOfDay));
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
     return true;
   }
   Set<PrayerKind> get adhanPrayers => Set.unmodifiable(_adhanPrayers);
@@ -205,7 +207,7 @@ class PrayerController extends ChangeNotifier {
       await Storage.put(StorageKeys.prayerCountry, countryCode);
     }
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   /// يحدد الموقع بالـ GPS (يعمل بلا إنترنت) ثم يسمّيه بأقرب مدينة في القاعدة المضمّنة.
@@ -229,11 +231,23 @@ class PrayerController extends ChangeNotifier {
         if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
         if (perm == LocationPermission.denied) return LocateResult.denied;
         if (perm == LocationPermission.deniedForever) return LocateResult.deniedForever;
-        pos = await Geolocator.getLastKnownPosition();
+        try {
+          pos = await Geolocator.getLastKnownPosition(); // فوري إن كان معروفاً
+        } catch (_) {}
       }
-      pos ??= await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 25)),
-      );
+      if (pos == null) {
+        try {
+          pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 20)),
+          );
+        } catch (_) {
+          // داخل المباني قد يتأخر الـ GPS: نكتفي بدقة الشبكة (تكفي لمواقيت المدينة)
+          pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.lowest, timeLimit: Duration(seconds: 20)),
+          );
+        }
+      }
+      if (pos == null) return LocateResult.failed;
 
       // من هنا الموقع معروف: أي خطأ في التسمية لا يُعدّ فشلاً في تحديد الموقع
       String name = '${pos.latitude.toStringAsFixed(2)}°, ${pos.longitude.toStringAsFixed(2)}°';
@@ -264,14 +278,14 @@ class PrayerController extends ChangeNotifier {
     _methodKey = key;
     await Storage.put(StorageKeys.prayerMethod, key);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   Future<void> setMadhab(String key) async {
     _madhabKey = key;
     await Storage.put(StorageKeys.prayerMadhab, key);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   Future<void> setHijriAdjust(int days) async {
@@ -284,7 +298,7 @@ class PrayerController extends ChangeNotifier {
     _adhanSound = value;
     await Storage.put(StorageKeys.prayerAdhanSound, value);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   Future<void> setAdhanPrayer(PrayerKind kind, bool value) async {
@@ -292,7 +306,7 @@ class PrayerController extends ChangeNotifier {
     await Storage.put(StorageKeys.prayerAdhanPrayers, _adhanPrayers.map((p) => p.name).toList());
     await Storage.put('${StorageKeys.prayerAdhanPrayers}_set', true);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
   }
 
   /// تفعيل/إيقاف تنبيه الأذان. عند التفعيل يُطلب إذن الإشعارات أولاً.
@@ -305,7 +319,7 @@ class PrayerController extends ChangeNotifier {
     _adhanOn = value;
     await Storage.put(StorageKeys.prayerAdhanOn, value);
     notifyListeners();
-    await rescheduleAdhan();
+    unawaited(rescheduleAdhan()); // في الخلفية: لا تنتظر الواجهة جدولة ~200 منبّه
     return true;
   }
 
@@ -325,13 +339,28 @@ class PrayerController extends ChangeNotifier {
 
   /// يعيد جدولة تنبيهات الأذان والإقامة وأذكار ما بعد الصلاة للأيام القادمة.
   /// يُستدعى عند فتح التطبيق وعند تغيّر أي إعداد. لا يرمي أخطاء أبداً.
-  Future<void> rescheduleAdhan() async {
-    try {
-      await _reschedule();
-    } catch (e) {
-      debugPrint('PrayerController.rescheduleAdhan: $e');
+  Future<void> rescheduleAdhan() {
+    // جدولة واحدة في كل مرة؛ إن تغيّر إعداد أثناءها تُعاد مرة بعدها بأحدث الإعدادات
+    if (_running != null) {
+      _again = true;
+      return _running!;
     }
+    final run = () async {
+      do {
+        _again = false;
+        try {
+          await _reschedule();
+        } catch (e) {
+          debugPrint('PrayerController.rescheduleAdhan: $e');
+        }
+      } while (_again);
+    }();
+    _running = run.whenComplete(() => _running = null);
+    return _running!;
   }
+
+  Future<void>? _running;
+  bool _again = false;
 
   Future<void> _reschedule() async {
     final service = NotificationService.instance;

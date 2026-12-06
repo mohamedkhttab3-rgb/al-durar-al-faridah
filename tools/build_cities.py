@@ -80,6 +80,10 @@ MAJORS = {
 }
 
 # أسماء عربية للمدن الكبرى: (الدولة، الاسم في GeoNames) ← الاسم العربي
+# أسماء عربية إضافية لمدن السعودية (tools/sa_arabic_names.json)
+import os as _os
+SA_EXTRA = json.load(open(_os.path.join(_os.path.dirname(__file__), 'sa_arabic_names.json'), encoding='utf-8'))
+
 AR = {
     ("SA", "Riyadh"): "الرياض", ("SA", "Ta’if"): "الطائف", ("SA", "Jeddah"): "جدة", ("SA", "Makkah"): "مكة المكرمة",
     ("SA", "Madinah"): "المدينة المنورة", ("SA", "Dammam"): "الدمام", ("SA", "Khobar"): "الخبر",
@@ -168,7 +172,7 @@ def main():
             lat, lng = round(float(r["lat"]), 4), round(float(r["lng"]), 4)
             if not (-90 <= lat <= 90 and -180 <= lng <= 180):
                 fix(f"إحداثيات غير صالحة: {name}")
-            a = AR.get((code, name))
+            a = AR.get((code, name)) or (SA_EXTRA.get(name, '') if code == 'SA' else '')
             if a:
                 used_ar.add((code, name))
             cities.append([name, a or "", lat, lng])
