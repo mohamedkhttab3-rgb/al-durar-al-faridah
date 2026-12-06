@@ -1,0 +1,49 @@
+granted POST_NOTIFICATIONS
+00:00 +0: loading /home/runner/work/al-durar-al-faridah/al-durar-al-faridah/integration_test/adhan_alarm_test.dart
+Running Gradle task 'assembleDebug'...                          granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+Checking the license for package Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Build-Tools 33.0.1 accepted.
+Preparing "Install Android SDK Build-Tools 33.0.1 v.33.0.1".
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" ready.
+Installing Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/build-tools/33.0.1
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" complete.
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" finished.
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+Running Gradle task 'assembleDebug'...                            246.7s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...        1,076ms
+00:00 +0: (setUpAll)
+00:00 +0: sounds are bundled and exact alarms are allowed
+ALARM-TEST bundled=20 notificationsEnabled=true exact=true
+00:00 +1: enabling the adhan schedules a month of alerts
+ALARM-TEST pending adhan=147 iqama=31 azkar=32 total=211
+ALARM-TEST status {at: 1796561800560, ok: 211, failed: 0, exact: true, next: 1796565840000, nextTitle: حان الآن وقت صلاة المغرب}
+00:06 +2: adhan and iqama fire on time
+ALARM-TEST adhan due=2026-12-06 12:57:22.256051 shown=2026-12-06 12:57:22.068829 delay=-187ms | iqama due=2026-12-06 12:57:42.256051 shown=2026-12-06 12:57:42.149916 delay=-106ms | channel=fajr_makkah_swgdfb6 playSound=true importance=Importance.max
+01:06 +3: (tearDownAll)
+01:07 +3: All tests passed!
+--- dumpsys alarm (our package) ---
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s278ms rtc=2026-12-06 12:56:44.390]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s277ms rtc=2026-12-06 12:56:44.391]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s274ms rtc=2026-12-06 12:56:44.394]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s272ms rtc=2026-12-06 12:56:44.397]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s270ms rtc=2026-12-06 12:56:44.398]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s268ms rtc=2026-12-06 12:56:44.401]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s265ms rtc=2026-12-06 12:56:44.403]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s264ms rtc=2026-12-06 12:56:44.404]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s261ms rtc=2026-12-06 12:56:44.407]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s260ms rtc=2026-12-06 12:56:44.408]
+  
+  Top Alarms:
+    +46s956ms running, 2 wakeups, 2 alarms: u0a102:com.google.android.gms
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+result: success
