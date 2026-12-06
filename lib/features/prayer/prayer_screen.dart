@@ -513,6 +513,7 @@ class _AdhanHealth extends StatefulWidget {
 
 class _AdhanHealthState extends State<_AdhanHealth> with WidgetsBindingObserver {
   bool? _notif, _exact, _battery;
+  int? _volume;
   DateTime? _testAt;
 
   @override
@@ -539,8 +540,10 @@ class _AdhanHealthState extends State<_AdhanHealth> with WidgetsBindingObserver 
     final notif = await n.notificationsAllowed();
     final exact = await n.canScheduleExact();
     final battery = await SystemSettings.batteryUnrestricted();
+    final volume = await SystemSettings.alarmVolume();
     if (!mounted) return;
     setState(() {
+      _volume = volume;
       _notif = notif;
       _exact = exact;
       _battery = battery;
@@ -602,6 +605,13 @@ class _AdhanHealthState extends State<_AdhanHealth> with WidgetsBindingObserver 
           _row(s.healthBattery, _battery,
               action: _battery == true ? null : s.healthAllow, onAction: SystemSettings.requestBatteryUnrestricted),
           _row(s.healthAutostart, null, action: s.healthOpen, onAction: SystemSettings.openAutostart),
+          if (_volume != null)
+            _row(s.healthAlarmVolume(_volume!), _volume! >= 70,
+                action: _volume! < 100 ? s.healthRaise : null,
+                onAction: () async {
+                  await SystemSettings.raiseAlarmVolume();
+                  _refresh();
+                }),
           _row(
             scheduledOk
                 ? s.healthScheduled(ok, '${nextTitle ?? ''} — ${fmt(next!)}')

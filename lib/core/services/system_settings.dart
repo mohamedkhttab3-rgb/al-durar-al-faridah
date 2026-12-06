@@ -28,6 +28,18 @@ class SystemSettings {
 
   static Future<void> openAppSettings() => _call('openAppSettings');
 
+  /// صوت «المنبّه» الذي يُشغَّل عليه الأذان (0..100)، null إن تعذّر.
+  static Future<int?> alarmVolume() async {
+    if (!_android) return null;
+    try {
+      return await _ch.invokeMethod<int>('alarmVolume');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> raiseAlarmVolume() => _call('raiseAlarmVolume');
+
   static Future<String> manufacturer() async {
     if (!_android) return '';
     try {

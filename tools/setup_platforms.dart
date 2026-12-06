@@ -254,6 +254,7 @@ package PKG
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -280,6 +281,16 @@ class MainActivity : FlutterActivity() {
                     "openAutostart" -> result.success(openAutostart())
                     "openAppSettings" -> result.success(openAppSettings())
                     "manufacturer" -> result.success(Build.MANUFACTURER ?: "")
+                    // الأذان يُشغَّل على صوت «المنبّه» (لا صوت الوسائط)
+                    "alarmVolume" -> {
+                        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        result.success(100 * am.getStreamVolume(AudioManager.STREAM_ALARM) / am.getStreamMaxVolume(AudioManager.STREAM_ALARM))
+                    }
+                    "raiseAlarmVolume" -> {
+                        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), AudioManager.FLAG_SHOW_UI)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {

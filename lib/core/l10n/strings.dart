@@ -418,6 +418,9 @@ class S {
       'بعض الهواتف توقف تنبيهات التطبيقات لتوفير البطارية. اسمح للتطبيق بالعمل في الخلفية، وفعّل «التشغيل التلقائي» إن وُجد في جهازك.',
       'Some phones stop app alarms to save battery. Allow the app to run in the background and enable autostart if your phone has it.');
   String get later => _t('لاحقاً', 'Later');
+  String healthAlarmVolume(int v) =>
+      _t('صوت المنبّه (يُشغَّل عليه الأذان): $v٪', 'Alarm volume (used by the adhan): $v%');
+  String get healthRaise => _t('رفعه', 'Raise');
   String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'
