@@ -145,7 +145,8 @@ class MushafPageView extends StatelessWidget {
           final areaW = frameW - 2 * (band + pad + 2);
           final areaH = frameH - 2 * (band + pad);
           final fraction = fontScale.clamp(0.7, 1.0).toDouble();
-          final textW = areaW * fraction;
+          // هامش صغير داخل الإطار لامتداد رسم الحروف (الهمزات والذيول) عند طرفي السطر
+          final textW = areaW * fraction * 0.965;
           const lineCount = 15;
           final lineH = areaH / lineCount;
 
