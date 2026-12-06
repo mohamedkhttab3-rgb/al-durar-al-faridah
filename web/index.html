@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
+  <!-- مهم للآيفون: بدونه يرسم سفاري والمتصفحات داخل التطبيقات (واتساب…) الصفحة بعرض خاطئ فتنزاح -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="الدُّرَر الفريدة: المصحف والتفسير ومواقيت الصلاة والقبلة والأذكار">
   <meta name="theme-color" content="#0A4D3C">
@@ -16,9 +18,11 @@
   <link rel="manifest" href="manifest.json">
   <title>الدُّرَر الفريدة</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #063729; }
+    /* اتجاه الصفحة يبقى LTR: Flutter يرسم العربية من اليمين بنفسه، و dir=rtl هنا يزيح الواجهة في سفاري */
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      overscroll-behavior: none; background: #063729; direction: ltr; }
     #durar-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 18px; color: #E7D3A1; font-family: -apple-system, "Segoe UI", Tahoma, sans-serif; }
+      justify-content: center; gap: 18px; color: #E7D3A1; direction: rtl; font-family: -apple-system, "Segoe UI", Tahoma, sans-serif; }
     #durar-splash img { width: 120px; height: 120px; border-radius: 28px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
     #durar-splash .bar { width: 140px; height: 4px; border-radius: 4px; background: rgba(231,211,161,.2); overflow: hidden; }
     #durar-splash .bar i { display: block; width: 40%; height: 100%; background: #C9A24B; border-radius: 4px;
