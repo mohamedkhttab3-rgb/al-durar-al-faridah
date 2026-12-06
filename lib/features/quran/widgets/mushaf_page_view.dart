@@ -108,7 +108,7 @@ class MushafPageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final palette = MushafPalette.of(brightness);
+    final palette = MushafPalette.resolve(context);
     final surahs = page.surahs;
     final juz = repo.juzOfPage(page.number);
     String n(int v) => isAr ? ArabicText.digits(v) : '$v';

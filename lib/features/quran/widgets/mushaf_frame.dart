@@ -43,7 +43,38 @@ class MushafPalette {
     muted: Color(0xFFA9A398),
   );
 
+  /// ورق أبيض ناصع.
+  static const white = MushafPalette(
+    paper: Color(0xFFFFFFFF),
+    ink: Color(0xFF111111),
+    red: Color(0xFFC62828),
+    line: Color(0xFF1A1A1A),
+    bannerFill: Color(0xFFF0F0F0),
+    muted: Color(0xFF5C5C5C),
+  );
+
   static MushafPalette of(Brightness b) => b == Brightness.dark ? dark : light;
+
+  /// لون الخلفية المختار في القارئ (كريمي/أبيض/ليلي)، وإلا حسب وضع التطبيق.
+  static MushafPalette resolve(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MushafPaletteScope>()?.palette ??
+      of(Theme.of(context).brightness);
+
+  static MushafPalette forMode(String mode) => switch (mode) {
+        'white' => white,
+        'night' => dark,
+        _ => light,
+      };
+}
+
+/// يمرّر لون خلفية المصحف المختار إلى صفحات القارئ.
+class MushafPaletteScope extends InheritedWidget {
+  const MushafPaletteScope({super.key, required this.palette, required super.child});
+
+  final MushafPalette palette;
+
+  @override
+  bool updateShouldNotify(MushafPaletteScope old) => old.palette != palette;
 }
 
 Paint _stroke(Color c, double w) => Paint()

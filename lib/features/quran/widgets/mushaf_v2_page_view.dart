@@ -134,7 +134,7 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final palette = MushafPalette.of(brightness);
+    final palette = MushafPalette.resolve(context);
     return ColoredBox(
       color: palette.paper,
       child: FutureBuilder<bool>(
@@ -184,12 +184,14 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
         // الصفحة بملء الشاشة دون إطار (مثل تطبيقات المصحف الورقي)
         final w = box.maxWidth;
         final h = box.maxHeight;
-        final hPad = w < 420 ? 6.0 : 16.0;
-        final top = math.max(insets.top, 6.0) + 4;
-        final bottom = math.max(insets.bottom, 6.0) + 4;
+        // هوامش آمنة على كل الأجهزة: بعيداً عن حواف الشاشة المنحنية وكاميرا الشاشة (الثقب)
+        // وشريط الإيماءات، مع هامش لامتداد رسم الحروف خارج عرضها (الذيول والتشكيل والتثخين).
+        final hPad = math.max(w * 0.035, 10.0) + math.max(insets.left, insets.right);
+        final top = math.max(insets.top, 30.0) + 4;
+        final bottom = math.max(insets.bottom, 18.0) + 4;
         final areaW = w - 2 * hPad;
         final areaH = h - top - bottom;
-        final textW = areaW * widget.fontScale.clamp(0.7, 1.0).toDouble();
+        final textW = areaW * 0.97 * widget.fontScale.clamp(0.7, 1.0).toDouble();
         const lineCount = 15;
         final lineH = areaH / lineCount;
 

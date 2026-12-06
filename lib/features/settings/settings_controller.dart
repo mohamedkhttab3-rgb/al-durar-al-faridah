@@ -11,6 +11,7 @@ class SettingsController extends ChangeNotifier {
         _fontScale = Storage.getDouble(StorageKeys.fontScale, 1.0).clamp(minScale, maxScale).toDouble(),
         _keepScreenOn = Storage.getBool(StorageKeys.keepScreenOn, true),
         _highlightJalalah = Storage.getBool(StorageKeys.highlightJalalah, true),
+        _mushafBg = Storage.getString(StorageKeys.mushafBg),
         _languageCode = Storage.getString(StorageKeys.languageCode) == 'en' ? 'en' : 'ar';
 
   static const double minScale = 0.8;
@@ -20,6 +21,17 @@ class SettingsController extends ChangeNotifier {
   double _fontScale;
   bool _keepScreenOn;
   bool _highlightJalalah;
+  String? _mushafBg;
+
+  /// خلفية المصحف: 'cream' (كريمي/سمني) أو 'white' أو 'night'. إن لم تُختر: حسب وضع التطبيق.
+  String mushafBg(Brightness appBrightness) =>
+      _mushafBg ?? (appBrightness == Brightness.dark ? 'night' : 'cream');
+
+  void setMushafBg(String mode) {
+    _mushafBg = mode;
+    Storage.put(StorageKeys.mushafBg, mode);
+    notifyListeners();
+  }
   String _languageCode;
 
   /// لغة الواجهة: 'ar' (الافتراضية) أو 'en'.

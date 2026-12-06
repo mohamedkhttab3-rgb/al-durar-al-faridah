@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/keep_awake.dart';
 import '../../../core/widgets/share_image_screen.dart';
 import '../../settings/settings_controller.dart';
+import '../data/mushaf_v2.dart';
 import '../data/quran_models.dart';
 import '../data/quran_repository.dart';
 import '../utils/jalalah_highlighter.dart';
@@ -240,11 +242,13 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final palette = MushafPalette.of(Theme.of(context).brightness);
     final s = S.of(context);
     final repo = context.watch<QuranRepository>();
     final settings = context.watch<SettingsController>();
+    // خلفية المصحف المختارة (كريمي/أبيض/ليلي) — مستقلة عن وضع التطبيق
+    final bgMode = settings.mushafBg(Theme.of(context).brightness);
+    final dark = bgMode == 'night';
+    final palette = MushafPalette.forMode(bgMode);
 
     if (_surah == null || repo.mushafPages.length != 604) {
       return Scaffold(
@@ -260,6 +264,25 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     final v2 = repo.mushafV2;
 
 
+    final readerTheme = dark ? AppTheme.dark() : AppTheme.light();
+    return Theme(
+      data: readerTheme,
+      child: MushafPaletteScope(
+        palette: palette,
+        // حجم المصحف ثابت على كل الأجهزة: لا يتأثر بحجم خط النظام (سامسونج وغيرها)،
+        // فتظهر الصفحة كاملة بالخط والتوزيع نفسيهما على كل الموديلات.
+        child: MediaQuery.withNoTextScaling(
+          child: Builder(
+            builder: (context) =>
+                _readerBody(context, s, repo, settings, palette, dark, bookmarkKey, mark, titleSurah, v2),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _readerBody(BuildContext context, S s, QuranRepository repo, SettingsController settings,
+      MushafPalette palette, bool dark, AyahKey? bookmarkKey, QuranPosition? mark, Surah titleSurah, MushafV2? v2) {
     return KeepAwake(
       child: Scaffold(
         backgroundColor: palette.paper,
@@ -285,7 +308,11 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                       // مصحف المدينة بخطوط صفحاته المطبوعة إن توفرت، وإلا الخط الرقمي بنفس توزيع الأسطر.
                       itemBuilder: (context, index) {
                         // الخط الرقمي بنفس توزيع الأسطر: يُعرض إن لم يتوفر خط الصفحة المطبوع بعد
-                        Widget digital(BuildContext _) => MushafPageView(
+                        Widget digital(BuildContext _) => ColoredBox(
+                              color: palette.paper,
+                              child: Padding(
+                                padding: EdgeInsets.only(top: math.max(MediaQuery.viewPaddingOf(context).top, 26)),
+                                child: MushafPageView(
                               key: ValueKey<int>(index),
                               page: repo.mushafPages[index],
                               repo: repo,
@@ -297,6 +324,8 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                               bookmark: bookmarkKey,
                               onLongPress: _onAyahLongPress,
                               onTap: (_, __) => _toggleBars(),
+                            ),
+                              ),
                             );
                         if (v2 == null) return digital(context);
                         return MushafV2PageView(
@@ -365,7 +394,37 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                                 ),
                                 onPressed: () => settings.setHighlightJalalah(!settings.highlightJalalah),
                               ),
-                              const ThemeToggleButton(),
+                              PopupMenuButton<String>(
+                                tooltip: s.mushafBackground,
+                                icon: const Icon(Icons.palette_outlined),
+                                initialValue: dark ? 'night' : settings.mushafBg(Brightness.light),
+                                onSelected: settings.setMushafBg,
+                                itemBuilder: (_) => [
+                                  for (final (mode, label, color) in [
+                                    ('cream', s.mushafBgCream, MushafPalette.light.paper),
+                                    ('white', s.mushafBgWhite, MushafPalette.white.paper),
+                                    ('night', s.mushafBgNight, MushafPalette.dark.paper),
+                                  ])
+                                    PopupMenuItem(
+                                      value: mode,
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 22,
+                                            height: 22,
+                                            decoration: BoxDecoration(
+                                              color: color,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(color: Colors.grey),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Text(label),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                           Padding(
