@@ -624,7 +624,8 @@ class _AdhanHealthState extends State<_AdhanHealth> with WidgetsBindingObserver 
                   withSound: c.adhanSound, t: s, sound: c.adhanSound ? c.muezzin : null);
               if (!mounted) return;
               setState(() => _testAt = at);
-              showSnack(context, at == null ? s.healthScheduleFailed(1) : s.testInOneMinuteHint);
+              showSnack(context,
+                  at == null ? '${s.healthScheduleFailed(1)}\n${service.lastTestError ?? ''}' : s.testInOneMinuteHint);
             },
           ),
         ],

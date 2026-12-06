@@ -45,6 +45,7 @@ Future<void> main() async {
   _patchAndroidGradle();
   _patchAndroidSigning();
   _writeMainActivity();
+  _writeProguardRules();
   _patchIosInfoPlist();
   _patchIosAppDelegate();
 
@@ -159,6 +160,72 @@ void _patchAndroidGradle() {
   } else {
     stdout.writeln('• ${file.path} مُعدّ مسبقاً');
   }
+}
+
+/// قواعد R8 لنسخ الإصدار: مكتبة الإشعارات تحفظ التنبيهات المجدولة بـ Gson، وبدون هذه القواعد
+/// يحذف R8 معلومات الأنواع فتفشل كل جدولة («Missing type parameter») ولا يعمل إلا الإشعار الفوري.
+/// DURAR_NO_KEEP_RULES=1 للاختبار المقارن فقط. DURAR_R8_DEBUG=1: تصغير نسخة الاختبار مثل نسخة الإصدار.
+void _writeProguardRules() {
+  final app = Directory('android/app');
+  if (!app.existsSync()) return;
+  final noRules = Platform.environment['DURAR_NO_KEEP_RULES'] == '1';
+  File('android/app/proguard-rules.pro').writeAsStringSync(noRules
+      ? '# (اختبار مقارن: بلا قواعد)\n'
+      : '''
+# flutter_local_notifications — الإشعارات المجدولة تُحفظ بـ Gson
+-keep class com.dexterous.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-keepattributes EnclosingMethod
+-keepattributes InnerClasses
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
+-keep class com.google.gson.** { *; }
+# قناة إعدادات النظام
+-keep class com.aldurar.** { *; }
+''');
+  stdout.writeln(noRules ? '• proguard-rules.pro: بلا قواعد (اختبار مقارن)' : '✓ proguard-rules.pro (Gson/الإشعارات المجدولة)');
+
+  final kts = File('android/app/build.gradle.kts');
+  final isKts = kts.existsSync();
+  final file = isKts ? kts : File('android/app/build.gradle');
+  if (!file.existsSync()) return;
+  var s = file.readAsStringSync();
+  // نسخة الإصدار: إضافة القواعد صراحةً (إضافة إلى قواعد Flutter الافتراضية)
+  if (!s.contains('proguard-rules.pro')) {
+    // داخل buildTypes فقط (لا signingConfigs التي تحوي أيضاً «release {»)
+    s = s.replaceFirstMapped(
+        RegExp(r'(buildTypes\s*\{[^{}]*?)release\s*\{'),
+        (m) => isKts
+            ? '${m[1]}release {\n            proguardFiles("proguard-rules.pro")'
+            : '${m[1]}release {\n            proguardFiles "proguard-rules.pro"');
+    file.writeAsStringSync(s);
+    stdout.writeln('✓ proguard-rules.pro مضاف لنسخة الإصدار');
+  }
+  if (Platform.environment['DURAR_R8_DEBUG'] != '1') return;
+  // جذر Flutter: من المتغير أو من مسار dart (flutter/bin/cache/dart-sdk/bin/dart)
+  final root = Platform.environment['FLUTTER_ROOT'] ??
+      File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.path;
+  final flutterRules = '$root/packages/flutter_tools/gradle/flutter_proguard_rules.pro';
+  stdout.writeln('• قواعد Flutter: $flutterRules (${File(flutterRules).existsSync() ? 'موجودة' : 'غير موجودة'})');
+  final debug = isKts
+      ? '''
+        getByName("debug") {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "$flutterRules", "proguard-rules.pro")
+        }
+'''
+      : '''
+        debug {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '$flutterRules', 'proguard-rules.pro'
+        }
+''';
+  s = s.replaceFirst(RegExp(r'buildTypes\s*\{'), 'buildTypes {\n$debug');
+  file.writeAsStringSync(s);
+  stdout.writeln('✓ R8 مفعّل في نسخة الاختبار (مثل نسخة الإصدار)');
 }
 
 /// MainActivity بقناة «durar/system»: حالة توفير البطارية وطلب استثنائها وفتح «التشغيل التلقائي».

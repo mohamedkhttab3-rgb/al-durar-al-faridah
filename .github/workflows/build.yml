@@ -103,13 +103,17 @@ jobs:
           files: AlDurarAlFaridah.apk
 
   alarm-test:
-    name: Adhan on-time test (Android ${{ matrix.api }} emulator)
+    name: Adhan on-time test (Android ${{ matrix.api }} ${{ matrix.variant }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        api: [31, 34]
+        include:
+          - { api: 31, variant: debug, r8: '0', norules: '0' }
+          # مثل نسخة الإصدار (R8) — بالقواعد (يجب أن ينجح)، وبدونها (اختبار مقارن يثبت السبب)
+          - { api: 34, variant: r8, r8: '1', norules: '0' }
+          - { api: 34, variant: r8-norules, r8: '1', norules: '1' }
     steps:
       - uses: actions/checkout@v4
 
@@ -131,6 +135,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Prepare app
+        env:
+          DURAR_R8_DEBUG: ${{ matrix.r8 }}
+          DURAR_NO_KEEP_RULES: ${{ matrix.norules }}
         run: |
           flutter pub get
           dart run tools/setup_platforms.dart
@@ -152,12 +159,12 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           cp alarm_test.log /tmp/alarm_test.log 2>/dev/null || echo "no log" > /tmp/alarm_test.log
           echo "result: ${{ job.status }}" >> /tmp/alarm_test.log
-          git checkout --orphan alarm-test-log-${{ matrix.api }}
+          git checkout --orphan alarm-test-log-${{ matrix.api }}-${{ matrix.variant }}
           git rm -rf --cached . > /dev/null
           cp /tmp/alarm_test.log alarm_test.log
           git add -f alarm_test.log
           git commit -m "alarm test log ${{ github.run_number }} api ${{ matrix.api }}"
-          git push -f origin alarm-test-log-${{ matrix.api }}
+          git push -f origin alarm-test-log-${{ matrix.api }}-${{ matrix.variant }}
 
   web:
     name: Web (iPhone) + download page

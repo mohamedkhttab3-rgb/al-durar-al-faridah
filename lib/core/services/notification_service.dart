@@ -426,14 +426,19 @@ class NotificationService {
   Future<DateTime?> scheduleTestInOneMinute({required bool withSound, required S t, String? sound}) async {
     if (!_ready) return null;
     final at = DateTime.now().add(const Duration(minutes: 1));
+    lastTestError = null;
     final ok = await _schedule(
       AdhanEvent(id: 1950, time: at, title: t.adhanTestTitle, body: t.adhanTestScheduledBody, sound: sound),
       t,
       withSound: withSound,
       exact: await canScheduleExact(),
+      onError: (e) => lastTestError = e,
     );
     return ok ? at : null;
   }
+
+  /// آخر خطأ في تجربة الدقيقة (للتشخيص).
+  String? lastTestError;
 
   /// هل الإشعارات مسموحة للتطبيق؟
   Future<bool> notificationsAllowed() async {
