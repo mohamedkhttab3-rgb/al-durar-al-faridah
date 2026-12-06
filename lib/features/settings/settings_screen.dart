@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -80,8 +81,8 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            SectionTitle(s.notifications),
-            Container(
+            if (!kIsWeb) SectionTitle(s.notifications),
+            if (!kIsWeb) Container(
               decoration: cardDecoration(context),
               child: ListTile(
                 leading: const Icon(Icons.notifications_active_outlined, color: AppColors.gold),

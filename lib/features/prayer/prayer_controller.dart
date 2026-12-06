@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -213,13 +211,26 @@ class PrayerController extends ChangeNotifier {
   /// يحدد الموقع بالـ GPS (يعمل بلا إنترنت) ثم يسمّيه بأقرب مدينة في القاعدة المضمّنة.
   Future<LocateResult> useGps(S s) async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return LocateResult.serviceOff;
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied) return LocateResult.denied;
-      if (perm == LocationPermission.deniedForever) return LocateResult.deniedForever;
-
-      Position? pos = await Geolocator.getLastKnownPosition();
+      Position? pos;
+      if (kIsWeb) {
+        // المتصفح يطلب الإذن بنفسه عند أول طلب للموقع
+        try {
+          pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 25)),
+          );
+        } catch (e) {
+          debugPrint('PrayerController.useGps(web): $e');
+          return LocateResult.denied;
+        }
+      }
+      if (!kIsWeb) {
+        if (!await Geolocator.isLocationServiceEnabled()) return LocateResult.serviceOff;
+        var perm = await Geolocator.checkPermission();
+        if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+        if (perm == LocationPermission.denied) return LocateResult.denied;
+        if (perm == LocationPermission.deniedForever) return LocateResult.deniedForever;
+        pos = await Geolocator.getLastKnownPosition();
+      }
       pos ??= await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 25)),
       );
@@ -298,7 +309,7 @@ class PrayerController extends ChangeNotifier {
 
   /// عدد الأيام المجدولة مقدماً. iOS يسمح بـ 64 إشعاراً معلّقاً فقط (منها تذكيرا الصباح والمساء).
   int _daysAhead(int perDay) {
-    if (!Platform.isIOS) return 14;
+    if (defaultTargetPlatform != TargetPlatform.iOS) return 14;
     if (perDay == 0) return 1;
     return (62 ~/ perDay).clamp(1, 12).toInt();
   }

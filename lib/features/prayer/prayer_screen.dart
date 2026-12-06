@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -120,7 +121,10 @@ class _PrayerScreenState extends State<PrayerScreen> {
             ),
           ],
           SectionTitle(s.adhanTitleSetting),
-          _AdhanCard(exactOk: _exactOk, onExactChanged: _checkExact),
+          if (kIsWeb)
+            const _WebAlertsNote()
+          else
+            _AdhanCard(exactOk: _exactOk, onExactChanged: _checkExact),
           SectionTitle(s.methodsSection),
           _MethodCard(),
           const SizedBox(height: 14),
@@ -487,6 +491,23 @@ class _AdhanCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// نسخة الويب: لا يمكن للمتصفح تشغيل الأذان والتطبيق مغلق.
+class _WebAlertsNote extends StatelessWidget {
+  const _WebAlertsNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Container(
+      decoration: cardDecoration(context),
+      child: ListTile(
+        leading: const Icon(Icons.notifications_off_outlined, color: AppColors.gold),
+        title: Text(s.webNoAdhan, style: const TextStyle(fontSize: 13.5, height: 1.6)),
       ),
     );
   }

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#063729">
+  <title>الدُّرَر الفريدة — تحميل التطبيق</title>
+  <meta name="description" content="المصحف بالرسم العثماني والتفسير الميسر ومواقيت الصلاة والأذان والقبلة والأذكار — للأندرويد والآيفون">
+  <meta property="og:title" content="الدُّرَر الفريدة">
+  <meta property="og:description" content="المصحف والتفسير ومواقيت الصلاة والأذان والقبلة والأذكار — يعمل دون إنترنت">
+  <meta property="og:image" content="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    @font-face { font-family: Cairo; src: url(Cairo-Regular.ttf); font-weight: 400; font-display: swap; }
+    @font-face { font-family: Cairo; src: url(Cairo-Bold.ttf); font-weight: 700; font-display: swap; }
+    :root { --em: #063729; --gold: #C9A24B; --gold2: #E7D3A1; --paper: #FFFBF2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: Cairo, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: var(--paper); background: radial-gradient(120% 80% at 50% 0%, #0F5C4D 0%, var(--em) 60%, #04261d 100%); }
+    main { max-width: 520px; margin: 0 auto; padding: 40px 20px 32px; text-align: center; }
+    .logo { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    h1 { margin: 16px 0 4px; font-size: 32px; color: var(--gold2); }
+    .tag { margin: 0 0 26px; opacity: .85; line-height: 1.8; }
+    .card { background: rgba(255,251,242,.07); border: 1px solid rgba(201,162,75,.35); border-radius: 20px;
+      padding: 20px; margin: 14px 0; text-align: right; }
+    .card h2 { margin: 0 0 6px; font-size: 19px; color: var(--gold2); }
+    .btn { display: block; text-align: center; text-decoration: none; font-weight: 700; font-size: 18px;
+      padding: 15px 18px; border-radius: 14px; margin: 12px 0 4px; background: var(--gold); color: #1f1a0e; }
+    ol { margin: 10px 0 0; padding-inline-start: 22px; line-height: 1.9; font-size: 15px; }
+    .note { font-size: 13px; opacity: .75; line-height: 1.7; margin-top: 8px; }
+    .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 22px 0 6px; text-align: right; }
+    .feat div { background: rgba(255,251,242,.06); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+    .hidden { display: none; }
+    .share-icon { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+    footer { margin-top: 26px; font-size: 13px; opacity: .6; }
+  </style>
+</head>
+<body>
+<main>
+  <img class="logo" src="icon.png" alt="الدرر الفريدة">
+  <h1>الدُّرَر الفريدة</h1>
+  <p class="tag">المصحف والتفسير ومواقيت الصلاة والأذان والقبلة والأذكار<br>يعمل دون إنترنت ودون إعلانات</p>
+
+  <!-- أندرويد -->
+  <section id="android" class="card hidden">
+    <h2>📱 للأندرويد</h2>
+    <a class="btn" href="https://github.com/mohamedkhttab3-rgb/al-durar-al-faridah/releases/latest/download/AlDurarAlFaridah.apk">⬇️ تحميل التطبيق</a>
+    <ol>
+      <li>اضغط «تحميل التطبيق» وانتظر انتهاء التنزيل.</li>
+      <li>افتح الملف من الإشعارات أو من «التنزيلات».</li>
+      <li>أول مرة فقط: اسمح بـ«التثبيت من هذا المصدر» ثم «تثبيت».</li>
+    </ol>
+    <p class="note">التطبيق الكامل: المصحف والتفسير، والأذان بأصوات الحرمين وكبار المشايخ، والإقامة، والقبلة، والأذكار مع التذكير.</p>
+  </section>
+
+  <!-- آيفون -->
+  <section id="ios" class="card hidden">
+    <h2>🍎 للآيفون والآيباد</h2>
+    <a class="btn" href="app/">فتح التطبيق</a>
+    <ol id="ios-steps">
+      <li id="use-safari">افتح هذه الصفحة من متصفح <b>Safari</b>.</li>
+      <li>اضغط «فتح التطبيق»، ثم زر المشاركة
+        <svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+        أسفل الشاشة.</li>
+      <li>اختر «إضافة إلى الشاشة الرئيسية» ← «إضافة».</li>
+    </ol>
+    <p class="note">تظهر أيقونة التطبيق على شاشتك ويفتح كتطبيق كامل الشاشة، ويعمل دون إنترنت بعد أول فتح. صوت الأذان والتطبيق مغلق غير متاح على الآيفون في هذه النسخة.</p>
+  </section>
+
+  <div class="feat">
+    <div>📖 مصحف المدينة بالرسم العثماني</div>
+    <div>📚 التفسير الميسر</div>
+    <div>🕌 مواقيت الصلاة والتاريخ الهجري</div>
+    <div>📢 الأذان والإقامة</div>
+    <div>🧭 اتجاه القبلة</div>
+    <div>🤲 الأذكار والأدعية</div>
+    <div>✨ أسماء الله الحسنى</div>
+    <div>🕋 مناسك الحج والعمرة</div>
+  </div>
+
+  <p id="other" class="note hidden">تفتح من كمبيوتر؟ أرسل رابط هذه الصفحة إلى هاتفك، أو <a href="app/" style="color:var(--gold2)">جرّب نسخة الويب هنا</a>.</p>
+
+  <footer>تطوير: محمد خطاب</footer>
+</main>
+<script>
+  (function () {
+    var ua = navigator.userAgent || '';
+    var isAndroid = /Android/i.test(ua);
+    // iPadOS يعرّف نفسه كـ Mac مع شاشة لمس
+    var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var show = function (id) { document.getElementById(id).classList.remove('hidden'); };
+    if (isAndroid) {
+      show('android');
+    } else if (isIOS) {
+      show('ios');
+      // داخل سفاري لا حاجة لخطوة «افتح في Safari»
+      var inSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp|Line\//.test(ua);
+      if (inSafari) document.getElementById('use-safari').remove();
+    } else {
+      show('android');
+      show('ios');
+      show('other');
+    }
+  })();
+</script>
+</body>
+</html>

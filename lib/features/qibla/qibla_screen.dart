@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../core/l10n/strings.dart';
 import '../../core/prayer/adhan/adhan_base.dart';
+import '../../core/services/web/web_compass.dart';
 import '../../core/theme/app_theme.dart';
 import '../prayer/location_picker_screen.dart';
 import '../prayer/prayer_controller.dart';
@@ -24,6 +26,8 @@ class QiblaScreen extends StatefulWidget {
 class _QiblaScreenState extends State<QiblaScreen> {
   StreamSubscription<AccelerometerEvent>? _acc;
   StreamSubscription<MagnetometerEvent>? _mag;
+  StreamSubscription<double>? _web; // بوصلة المتصفح (نسخة الويب)
+  bool _webStarted = false;
   List<double>? _g; // متوسط الجاذبية (مُنعَّم)
   List<double>? _m; // متوسط المجال المغناطيسي (مُنعَّم)
   double? _heading; // اتجاه الجهاز بالدرجات من الشمال المغناطيسي
@@ -34,6 +38,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
   @override
   void initState() {
     super.initState();
+    // في المتصفح: تبدأ البوصلة بضغطة من المستخدم (شرط سفاري الآيفون لإذن الحسّاسات)
+    if (kIsWeb) return;
     const period = Duration(milliseconds: 60);
     try {
       _acc = accelerometerEventStream(samplingPeriod: period).listen((e) {
@@ -52,6 +58,22 @@ class _QiblaScreenState extends State<QiblaScreen> {
     });
   }
 
+  Future<void> _startWebCompass() async {
+    setState(() {
+      _webStarted = true;
+      _noSensor = false;
+    });
+    if (!await requestWebCompass()) {
+      _markNoSensor();
+      return;
+    }
+    _web = webCompassHeading().listen(_setHeading, onError: (_) => _markNoSensor());
+    _timeout?.cancel();
+    _timeout = Timer(const Duration(seconds: 4), () {
+      if (_heading == null) _markNoSensor();
+    });
+  }
+
   void _markNoSensor() {
     if (mounted) setState(() => _noSensor = true);
   }
@@ -60,6 +82,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   void dispose() {
     _acc?.cancel();
     _mag?.cancel();
+    _web?.cancel();
     _timeout?.cancel();
     super.dispose();
   }
@@ -88,8 +111,12 @@ class _QiblaScreenState extends State<QiblaScreen> {
     hz /= normH;
     final nax = ax / normA, nay = ay / normA, naz = az / normA;
     final my = naz * hx - nax * hz;
-    var deg = math.atan2(hy, my) * 180 / math.pi;
-    deg = (deg + 360) % 360;
+    final deg = math.atan2(hy, my) * 180 / math.pi;
+    _setHeading((deg + 360) % 360);
+  }
+
+  /// يحدّث الاتجاه مع تنعيم دائري.
+  void _setHeading(double deg) {
     final prev = _heading;
     // تنعيم دائري لتجنب القفز عند 0/360
     if (prev != null) {
@@ -200,7 +227,15 @@ class _QiblaScreenState extends State<QiblaScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            if (_noSensor && heading == null)
+            if (kIsWeb && !_webStarted)
+              Center(
+                child: FilledButton.icon(
+                  onPressed: _startWebCompass,
+                  icon: const Icon(Icons.explore_rounded),
+                  label: Text(s.qiblaStart),
+                ),
+              )
+            else if (_noSensor && heading == null)
               Text(s.qiblaNoSensor, textAlign: TextAlign.center, style: TextStyle(color: theme.colorScheme.error))
             else if (heading == null)
               const Center(child: CircularProgressIndicator())

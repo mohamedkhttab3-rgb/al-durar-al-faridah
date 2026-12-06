@@ -86,6 +86,62 @@ jobs:
           name: Al-Durar Al-Faridah — build ${{ github.run_number }}
           files: AlDurarAlFaridah.apk
 
+  web:
+    name: Web (iPhone) + download page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Mushaf page fonts (KFGQPC QCF V2)
+        run: bash tools/fetch_qcf_fonts.sh 2>&1 | tee -a build.log
+
+      - name: Get packages
+        run: flutter pub get 2>&1 | tee -a build.log
+
+      # نسخة ويب تعمل على الآيفون من المتصفح (وتُضاف للشاشة الرئيسية)، دون الاعتماد على CDN لتعمل دون إنترنت
+      - name: Build web app
+        run: flutter build web --release --base-href /${{ github.event.repository.name }}/app/ --no-web-resources-cdn 2>&1 | tee -a build.log
+
+      # صفحة التحميل (رابط واحد): أندرويد ← APK، آيفون ← نسخة الويب
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r site/. _site/
+          cp -r build/web _site/app
+          rm -rf _site/app/assets/assets/sounds   # أصوات الأذان لتطبيق أندرويد فقط
+          touch _site/.nojekyll
+          du -sh _site
+
+      - name: Publish to GitHub Pages (gh-pages branch)
+        run: |
+          cd _site
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q -b gh-pages
+          git add -A
+          git commit -q -m "site build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp build.log /tmp/build.log 2>/dev/null || echo "no log" > /tmp/build.log
+          git checkout --orphan build-log-web
+          git rm -rf --cached . > /dev/null
+          cp /tmp/build.log build.log
+          git add -f build.log
+          git commit -m "web build log ${{ github.run_number }}"
+          git push -f origin build-log-web
+
   ios:
     name: iOS (unsigned IPA)
     needs: android

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -31,6 +32,15 @@ class ShareService {
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     if (data == null) return;
+
+    if (kIsWeb) {
+      // المتصفح: لا نظام ملفات؛ تُشارك الصورة من الذاكرة (أو تُنزَّل إن لم تدعم المشاركة)
+      await Share.shareXFiles(
+        [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: 'aya.png')],
+        text: caption,
+      );
+      return;
+    }
 
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/zad_${DateTime.now().millisecondsSinceEpoch}.png');

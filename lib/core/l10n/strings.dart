@@ -366,6 +366,10 @@ class S {
       ? _t('استدر يميناً ${n(diff)}°', 'Turn right $diff°')
       : _t('استدر يساراً ${n(-diff)}°', 'Turn left ${-diff}°');
   String get qiblaNoSensor => _t('جهازك لا يحتوي على حسّاس البوصلة (المغناطيس)، أو أنه لا يعمل.', 'Your device has no working compass (magnetometer).');
+  String get webNoAdhan => _t(
+      'هذه نسخة الويب: المواقيت تعمل، لكن صوت الأذان والإقامة والتذكير يحتاج تطبيق أندرويد (المتصفح لا ينبّه والتطبيق مغلق).',
+      'This is the web version: prayer times work, but adhan, iqama and reminders need the Android app.');
+  String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'
       '• إن بدت البوصلة غير دقيقة فحرّك الهاتف في الهواء على شكل الرقم 8 لمعايرتها.\n'
