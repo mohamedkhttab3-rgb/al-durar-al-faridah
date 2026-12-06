@@ -86,6 +86,11 @@ class StorageKeys {
   static const prayerAdhanOn = 'pr_adhan_on';
   static const prayerAdhanSound = 'pr_adhan_sound';
   static const prayerMuezzin = 'pr_muezzin';
+  static const prayerFajrMuezzin = 'pr_fajr_muezzin';
+  static const prayerIqamaOn = 'pr_iqama_on';
+  static const prayerAfterAzkarOn = 'pr_after_azkar_on';
+  static String prayerIqama(String prayer) => 'pr_iqama_$prayer';
+  static const alertsDefaultsDone = 'alerts_defaults_v1';
   static const prayerAdhanPrayers = 'pr_adhan_prayers'; // قائمة مفاتيح الصلوات المفعّلة
   static const hijriAdjust = 'hijri_adjust';
 

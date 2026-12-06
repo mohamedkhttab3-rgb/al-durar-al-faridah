@@ -3,7 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../../core/l10n/strings.dart';
 
+import '../../core/data/load_status.dart';
+import '../../core/services/notification_service.dart';
+import '../azkar/data/azkar_repository.dart';
 import '../azkar/screens/azkar_categories_screen.dart';
+import '../azkar/screens/azkar_reader_screen.dart';
+import '../prayer/location_picker_screen.dart';
+import '../prayer/prayer_controller.dart';
 import '../hadith/screens/hadith_list_screen.dart';
 import '../quran/screens/surah_index_screen.dart';
 import 'home_screen.dart';
@@ -11,8 +17,83 @@ import 'shell_controller.dart';
 
 /// الهيكل الرئيسي: أربعة أقسام + شريط تنقل سفلي.
 /// IndexedStack يحفظ حالة كل قسم (موضع التمرير، البحث...) عند التنقل.
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  final _notif = NotificationService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _notif.tapPayload.addListener(_onTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _onTap(); // فُتح التطبيق بالضغط على إشعار
+      await _enableAlertsOnce();
+    });
+  }
+
+  @override
+  void dispose() {
+    _notif.tapPayload.removeListener(_onTap);
+    super.dispose();
+  }
+
+  /// أول تشغيل: تفعيل تنبيهات الأذان والإقامة والأذكار (يُطلب إذن الإشعارات مرة واحدة).
+  Future<void> _enableAlertsOnce() async {
+    final prayer = context.read<PrayerController>();
+    final on = await prayer.enableAlertsOnce();
+    if (!on || !mounted) return;
+    final s = S.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(prayer.hasLocation ? s.alertsEnabledOnce : s.alertsNeedLocation),
+      duration: const Duration(seconds: 6),
+      action: prayer.hasLocation
+          ? null
+          : SnackBarAction(
+              label: s.setLocation,
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const LocationPickerScreen())),
+            ),
+    ));
+  }
+
+  /// فتح الأذكار المناسبة عند الضغط على إشعار.
+  void _onTap() {
+    final payload = _notif.tapPayload.value;
+    if (payload == null || !payload.startsWith('azkar:') || !mounted) return;
+    final repo = context.read<AzkarRepository>();
+    if (repo.status == LoadStatus.loading) {
+      // ننتظر تحميل الأذكار ثم نعيد المحاولة
+      void retry() {
+        if (repo.status == LoadStatus.loading) return;
+        repo.removeListener(retry);
+        _onTap();
+      }
+
+      repo.addListener(retry);
+      return;
+    }
+    _notif.tapPayload.value = null;
+    final AzkarSession? session = switch (payload) {
+      'azkar:morning' => repo.morning,
+      'azkar:evening' => repo.evening,
+      _ => (() {
+          final c = repo.categories.where((c) => c.id == _afterPrayerChapter).firstOrNull;
+          return c == null ? null : repo.sessionFor(c);
+        })(),
+    };
+    if (session == null) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AzkarReaderScreen(session: session)));
+  }
+
+  /// باب «الأذكار بعد السلام من الصلاة» في حصن المسلم.
+  static const _afterPrayerChapter = 25;
 
   @override
   Widget build(BuildContext context) {

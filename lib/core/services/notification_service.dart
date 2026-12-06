@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -23,16 +23,32 @@ class ReminderSetting {
   int get minute => minutesOfDay % 60;
 }
 
-/// حدث أذان واحد مجدول.
-class AdhanEvent {
-  const AdhanEvent({required this.id, required this.time, required this.title, required this.body, this.sound});
+/// نوع التنبيه المرتبط بالصلاة.
+enum AlertKind { adhan, iqama, afterAzkar }
 
-  /// صوت خاص بهذا الحدث (مثل أذان الفجر)؛ إن كان null أو غير متوفر يُستعمل صوت المؤذن المختار.
-  final String? sound;
+/// تنبيه واحد مجدول (أذان أو إقامة أو أذكار بعد الصلاة).
+class AdhanEvent {
+  const AdhanEvent({
+    required this.id,
+    required this.time,
+    required this.title,
+    required this.body,
+    this.kind = AlertKind.adhan,
+    this.sound,
+    this.payload,
+  });
+
   final int id;
   final DateTime time;
   final String title;
   final String body;
+  final AlertKind kind;
+
+  /// اسم ملف الصوت (دون الامتداد) أو null لصوت النظام.
+  final String? sound;
+
+  /// ما يُفتح عند الضغط على الإشعار، مثل 'azkar:25'.
+  final String? payload;
 }
 
 /// الإشعارات المحلية لتذكير أذكار الصباح والمساء وللأذان (لا تحتاج إنترنت).
@@ -48,24 +64,70 @@ class NotificationService {
   /// بداية معرّفات إشعارات الأذان (2000 فما فوق).
   static const _adhanIdStart = 2000;
 
-  /// أصوات المؤذنين المتاحة: يضعها صاحب التطبيق في assets/sounds/ (انظر README).
-  /// المفتاح = اسم الملف دون الامتداد (وهو أيضاً اسم مورد أندرويد في res/raw).
-  static const muezzins = ['adhan_makkah', 'adhan_madinah', 'adhan_cairo', 'adhan'];
+  /// أذان باقي الصلوات (الظهر، العصر، المغرب، العشاء). المفتاح = اسم الملف في assets/sounds
+  /// وهو أيضاً اسم مورد أندرويد في res/raw (حروف إنجليزية صغيرة وأرقام وشرطة سفلية فقط).
+  static const muezzins = [
+    'adhan_makkah',
+    'adhan_dosari',
+    'adhan_madinah',
+    'adhan_quds',
+    'adhan_cairo',
+    'adhan_refaat',
+    'adhan_abdulbasit',
+    'adhan_abdulbasit2',
+    'adhan_minshawi',
+    'adhan_mustafa',
+    'adhan_husary',
+    'adhan_banna',
+  ];
 
-  /// أذان الفجر (فيه «الصلاة خير من النوم») يُشغَّل وقت الفجر فقط.
-  static const fajrSound = 'adhan_fajr';
+  /// أذان الفجر (فيه «الصلاة خير من النوم»): يُشغَّل وقت الفجر فقط.
+  static const fajrMuezzins = [
+    'fajr_makkah',
+    'fajr_madinah',
+    'fajr_egypt',
+    'fajr_tobar',
+    'fajr_alafasy',
+    'fajr_dosari',
+    'fajr_majlad',
+  ];
+
+  /// صوت الإقامة.
+  static const iqamaSound = 'iqama';
+
+  /// كل الأصوات (لنسخها وفحص وجودها).
+  static const allSounds = [...muezzins, ...fajrMuezzins, iqamaSound];
+
+  /// بداية ونهاية معرّفات تنبيهات الصلاة (أذان 2000+، إقامة 3000+، أذكار 4000+).
+  static const _prayerIdEnd = 5000;
+
+  /// يُضبط عند الضغط على إشعار يفتح شاشة (مثل أذكار بعد الصلاة).
+  final ValueNotifier<String?> tapPayload = ValueNotifier<String?>(null);
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  /// المؤذنون الذين ضُمّنت ملفاتهم في هذه النسخة (أندرويد فقط).
+  /// الأصوات التي ضُمّنت ملفاتها في هذه النسخة (أندرويد فقط).
   final Set<String> bundledMuezzins = {};
 
   bool get adhanSoundBundled => bundledMuezzins.isNotEmpty;
 
-  /// المؤذنون المتاحون للاختيار (دون صوت الفجر المستقل).
-  List<String> get selectableMuezzins =>
-      muezzins.where(bundledMuezzins.contains).toList();
+  /// بصمة مجموعة الأصوات المضمّنة (جزء من معرّف قناة كل صوت).
+  String _soundSet = 's0';
+
+  static String _hash(String text) {
+    var h = 0x811c9dc5;
+    for (final c in text.codeUnits) {
+      h = ((h ^ c) * 0x01000193) & 0xffffffff;
+    }
+    return 's${h.toRadixString(36)}';
+  }
+
+  /// مؤذنو باقي الصلوات المتاحون.
+  List<String> get selectableMuezzins => muezzins.where(bundledMuezzins.contains).toList();
+
+  /// مؤذنو الفجر المتاحون.
+  List<String> get selectableFajr => fajrMuezzins.where(bundledMuezzins.contains).toList();
 
   bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -88,15 +150,40 @@ class NotificationService {
           requestSoundPermission: false,
         ),
       );
-      await _plugin.initialize(settings);
+      await _plugin.initialize(
+        settings,
+        onDidReceiveNotificationResponse: (r) => tapPayload.value = r.payload,
+      );
       _ready = true;
+      try {
+        final launch = await _plugin.getNotificationAppLaunchDetails();
+        if (launch?.didNotificationLaunchApp ?? false) {
+          tapPayload.value = launch!.notificationResponse?.payload;
+        }
+      } catch (_) {}
       if (Platform.isAndroid) {
         // صوت الأذان المخصص مدعوم على أندرويد فقط
-        for (final m in [...muezzins, fajrSound]) {
-          try {
-            await rootBundle.load('assets/sounds/$m.mp3');
-            bundledMuezzins.add(m);
-          } catch (_) {}
+        try {
+          final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+          final files = manifest.listAssets().where((a) => a.startsWith('assets/sounds/') && a.endsWith('.mp3')).toList()
+            ..sort();
+          for (final m in allSounds) {
+            if (files.contains('assets/sounds/$m.mp3')) bundledMuezzins.add(m);
+          }
+          // أندرويد يحفظ صوت القناة برقم المورد، وأرقام res/raw تتغير إذا أُضيفت ملفات أو حُذفت؛
+          // لذلك يتغير معرّف القنوات مع مجموعة الأصوات، وتُحذف القنوات القديمة.
+          _soundSet = _hash(files.join('|'));
+          final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+          for (final ch in await android?.getNotificationChannels() ?? const <AndroidNotificationChannel>[]) {
+            final id = ch.id;
+            final ours = id.startsWith('adhan_') || id.startsWith('fajr_') || id.startsWith('iqama');
+            final isDefault = id == 'adhan_default_v1' || id == 'iqama_default_v1';
+            if (ours && !isDefault && !id.endsWith('_$_soundSet')) {
+              await android?.deleteNotificationChannel(id);
+            }
+          }
+        } catch (e) {
+          debugPrint('NotificationService sounds: $e');
         }
       }
       await applyAzkarReminders(); // إعادة الجدولة بعد التحديث أو إعادة التثبيت
@@ -151,11 +238,11 @@ class NotificationService {
     if (!_ready) return;
     // نص الإشعار بلغة الواجهة المحفوظة
     final t = S.forCode(Storage.getString(StorageKeys.languageCode) ?? 'ar');
-    await _apply(_morningId, morning, t.notifMorningTitle, t.notifMorningBody, t);
-    await _apply(_eveningId, evening, t.notifEveningTitle, t.notifEveningBody, t);
+    await _apply(_morningId, morning, t.notifMorningTitle, t.notifMorningBody, t, 'azkar:morning');
+    await _apply(_eveningId, evening, t.notifEveningTitle, t.notifEveningBody, t, 'azkar:evening');
   }
 
-  Future<void> _apply(int id, ReminderSetting s, String title, String body, S t) async {
+  Future<void> _apply(int id, ReminderSetting s, String title, String body, S t, String payload) async {
     await _plugin.cancel(id);
     if (!s.enabled) return;
 
@@ -182,6 +269,7 @@ class NotificationService {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time, // يتكرر يومياً في الوقت نفسه
+      payload: payload,
     );
   }
 
@@ -201,41 +289,62 @@ class NotificationService {
     return await android?.requestExactAlarmsPermission() ?? true;
   }
 
-  NotificationDetails _adhanDetails(S t, {required bool withSound, String? muezzin}) {
-    final choices = selectableMuezzins;
-    final m = (muezzin != null && bundledMuezzins.contains(muezzin))
-        ? muezzin
-        : (choices.isEmpty ? null : choices.first);
-    final custom = withSound && m != null;
-    return NotificationDetails(
-      android: AndroidNotificationDetails(
-        // لكل مؤذن قناة مستقلة (صوت القناة لا يتغير بعد إنشائها في أندرويد)
-        custom ? '${m}_v1' : 'adhan_default_v1',
-        t.adhanChannel,
-        channelDescription: t.adhanChannelDesc,
-        importance: Importance.max,
-        priority: Priority.max,
-        playSound: withSound,
-        sound: (withSound && m != null) ? RawResourceAndroidNotificationSound(m) : null,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
-        category: AndroidNotificationCategory.alarm,
-      ),
-      iOS: DarwinNotificationDetails(presentSound: withSound),
-    );
+  NotificationDetails _details(S t, {required AlertKind kind, required bool withSound, String? sound}) {
+    final custom = withSound && sound != null && bundledMuezzins.contains(sound);
+    switch (kind) {
+      case AlertKind.afterAzkar:
+        return NotificationDetails(
+          android: AndroidNotificationDetails(
+            'after_prayer_azkar',
+            t.afterAzkarChannel,
+            channelDescription: t.afterAzkarSubtitle,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        );
+      case AlertKind.adhan:
+      case AlertKind.iqama:
+        final isIqama = kind == AlertKind.iqama;
+        return NotificationDetails(
+          android: AndroidNotificationDetails(
+            // لكل صوت قناة مستقلة (صوت القناة لا يتغير بعد إنشائها في أندرويد)
+            custom ? '${sound}_$_soundSet' : (isIqama ? 'iqama_default_v1' : 'adhan_default_v1'),
+            custom ? t.soundChannelName(sound!) : (isIqama ? t.iqamaChannel : t.adhanChannel),
+            channelDescription: isIqama ? t.iqamaSubtitle : t.adhanChannelDesc,
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: withSound,
+            sound: custom ? RawResourceAndroidNotificationSound(sound!) : null,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+            category: AndroidNotificationCategory.alarm,
+          ),
+          iOS: DarwinNotificationDetails(presentSound: withSound),
+        );
+    }
   }
 
-  /// يستبدل كل إشعارات الأذان المجدولة بالقائمة [events] (قائمة فارغة = إلغاء الكل).
-  Future<void> scheduleAdhan(List<AdhanEvent> events,
-      {required bool withSound, required S t, String? muezzin}) async {
-    if (!_ready) return;
-    // المعرّفات المستعملة: 2000 + يوم×10 + رقم الصلاة (حتى 14 يوماً)
-    for (var id = _adhanIdStart; id < _adhanIdStart + 200; id++) {
-      await _plugin.cancel(id);
+  /// يلغي كل تنبيهات الصلاة المجدولة (أذان/إقامة/أذكار).
+  Future<void> _cancelPrayerAlerts() async {
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final p in pending) {
+        if (p.id >= _adhanIdStart && p.id < _prayerIdEnd) await _plugin.cancel(p.id);
+      }
+    } catch (_) {
+      for (var id = _adhanIdStart; id < _prayerIdEnd; id++) {
+        if (id % 1000 < 200) await _plugin.cancel(id);
+      }
     }
+  }
+
+  /// يستبدل كل تنبيهات الصلاة المجدولة بالقائمة [events] (قائمة فارغة = إلغاء الكل).
+  Future<void> scheduleAdhan(List<AdhanEvent> events, {required bool withSound, required S t}) async {
+    if (!_ready) return;
+    await _cancelPrayerAlerts();
     if (events.isEmpty) return;
 
     final exact = await canScheduleExact();
-    final cache = <String?, NotificationDetails>{};
     final now = DateTime.now();
     for (final e in events) {
       if (!e.time.isAfter(now)) continue;
@@ -245,10 +354,11 @@ class NotificationService {
           e.title,
           e.body,
           tz.TZDateTime.from(e.time, tz.local),
-          cache.putIfAbsent(e.sound, () => _adhanDetails(t, withSound: withSound, muezzin: e.sound ?? muezzin)),
+          _details(t, kind: e.kind, withSound: withSound, sound: e.sound),
           androidScheduleMode:
               exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          payload: e.payload,
         );
       } catch (err) {
         debugPrint('scheduleAdhan ${e.id}: $err');
@@ -256,14 +366,18 @@ class NotificationService {
     }
   }
 
-  /// إشعار فوري لتجربة صوت الأذان.
-  Future<void> showAdhanTest({required bool withSound, required S t, String? muezzin}) async {
+  /// إشعار فوري لتجربة صوت (أذان أو أذان الفجر أو الإقامة).
+  Future<void> showAdhanTest({required bool withSound, required S t, String? sound}) async {
     if (!_ready) return;
     await _plugin.show(
       _adhanIdStart + 900,
       t.adhanTestTitle,
-      t.adhanTestBody,
-      _adhanDetails(t, withSound: withSound, muezzin: muezzin),
+      sound == null ? t.adhanTestBody : t.muezzinName(sound),
+      _details(t,
+          kind: sound == iqamaSound ? AlertKind.iqama : AlertKind.adhan, withSound: withSound, sound: sound),
     );
   }
+
+  /// يوقف صوت التجربة.
+  Future<void> stopTest() => _plugin.cancel(_adhanIdStart + 900);
 }

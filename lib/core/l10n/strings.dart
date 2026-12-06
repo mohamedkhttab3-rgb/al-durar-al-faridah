@@ -308,7 +308,6 @@ class S {
       'The adhan recording is not bundled in this build, so the notification uses the system sound. (See README to add it.)');
   String get adhanForPrayers => _t('الصلوات التي ينبَّه لها', 'Prayers to alert for');
   String get adhanTest => _t('تجربة الإشعار الآن', 'Test the notification now');
-  String get adhanTestFajr => _t('تجربة أذان الفجر الآن', 'Test the Fajr adhan now');
   String get adhanExactNeeded => _t(
       'لتنبيهك في الدقيقة نفسها اسمح للتطبيق بـ«المنبّهات والتذكيرات» من إعدادات النظام.',
       'To be alerted at the exact minute, allow “Alarms & reminders” for the app in system settings.');
@@ -388,15 +387,65 @@ class S {
   String get hajjTitle => _t('مناسك الحج والعمرة', 'Hajj & Umrah');
   String get referencesLabel => _t('المراجع', 'References');
 
-  // ───────────── المؤذن ─────────────
-  String get muezzinTitle => _t('المؤذن', 'Muezzin');
+  // ───────────── المؤذن والإقامة ─────────────
+  String get muezzinTitle => _t('أذان الظهر والعصر والمغرب والعشاء', 'Adhan for Dhuhr, Asr, Maghrib and Isha');
+  String get fajrMuezzinTitle => _t('أذان الفجر', 'Fajr adhan');
   String muezzinName(String key) => switch (key) {
-        'adhan_makkah' => _t('أذان مكة المكرمة (المسجد الحرام)', 'Makkah (Masjid al-Haram)'),
-        'adhan_madinah' => _t('أذان المدينة المنورة (المسجد النبوي)', 'Madinah (Masjid an-Nabawi)'),
-        'adhan_cairo' => _t('أذان القاهرة (الشيخ نصر الدين طوبار)', 'Cairo (Sheikh Nasr al-Din Tobar)'),
+        'adhan_makkah' => _t('المسجد الحرام — مكة المكرمة', 'Masjid al-Haram — Makkah'),
+        'adhan_dosari' => _t('الشيخ ياسر الدوسري — مكة المكرمة', 'Sheikh Yasser al-Dosari — Makkah'),
+        'adhan_madinah' => _t('المسجد النبوي — المدينة المنورة', 'Masjid an-Nabawi — Madinah'),
+        'adhan_quds' => _t('أذان القدس', 'Al-Quds adhan'),
+        'adhan_cairo' => _t('الشيخ نصر الدين طوبار — القاهرة', 'Sheikh Nasr al-Din Tobar — Cairo'),
+        'adhan_refaat' => _t('الشيخ محمد رفعت', 'Sheikh Muhammad Refaat'),
+        'adhan_abdulbasit' => _t('الشيخ عبد الباسط عبد الصمد (١)', 'Sheikh Abdul Basit Abdus Samad (1)'),
+        'adhan_abdulbasit2' => _t('الشيخ عبد الباسط عبد الصمد (٢)', 'Sheikh Abdul Basit Abdus Samad (2)'),
+        'adhan_minshawi' => _t('الشيخ المنشاوي', 'Sheikh al-Minshawi'),
+        'adhan_mustafa' => _t('الشيخ مصطفى إسماعيل', 'Sheikh Mustafa Ismail'),
+        'adhan_husary' => _t('الشيخ محمود خليل الحصري', 'Sheikh Mahmoud Khalil al-Husary'),
+        'adhan_banna' => _t('الشيخ محمود علي البنا', 'Sheikh Mahmoud Ali al-Banna'),
+        'fajr_makkah' => _t('المسجد الحرام — مكة المكرمة', 'Masjid al-Haram — Makkah'),
+        'fajr_madinah' => _t('المسجد النبوي — المدينة المنورة', 'Masjid an-Nabawi — Madinah'),
+        'fajr_egypt' => _t('أذان الفجر — مصر', 'Fajr adhan — Egypt'),
+        'fajr_tobar' => _t('الشيخ نصر الدين طوبار', 'Sheikh Nasr al-Din Tobar'),
+        'fajr_alafasy' => _t('الشيخ مشاري راشد العفاسي', 'Sheikh Mishary Rashid Alafasy'),
+        'fajr_dosari' => _t('الشيخ ياسر الدوسري', 'Sheikh Yasser al-Dosari'),
+        'fajr_majlad' => _t('أحمد نواف المجلاد', 'Ahmad Nawaf al-Majlad'),
+        'iqama' => _t('الإقامة — الشيخ مشاري راشد العفاسي', 'Iqama — Sheikh Mishary Rashid Alafasy'),
         _ => _t('الأذان', 'Adhan'),
       };
+  String soundChannelName(String key) => key.startsWith('fajr_')
+      ? '${_t('أذان الفجر', 'Fajr adhan')}: ${muezzinName(key)}'
+      : key == 'iqama'
+          ? iqamaChannel
+          : '${_t('الأذان', 'Adhan')}: ${muezzinName(key)}';
   String get muezzinMissing => _t(
       'لم يُضف ملف هذا الأذان في هذه النسخة بعد — سيُستعمل صوت آخر متاح أو صوت النظام',
       'This recording is not in this build yet — another available sound or the system sound is used');
+  String get chooseMuezzin => _t('اختر المؤذن — اضغط ▶ للتجربة', 'Choose the muezzin — tap ▶ to preview');
+  String get stopPreview => _t('إيقاف التجربة', 'Stop preview');
+  String get jumuah => _t('الجمعة', 'Jumu‘ah');
+
+  String get iqamaSetting => _t('تنبيه الإقامة', 'Iqama alert');
+  String get iqamaSubtitle =>
+      _t('بعد الأذان بالمدة المحددة لكل صلاة (اضغط على الصلاة لتعديلها)', 'After the adhan by the set minutes (tap a prayer to change)');
+  String get iqamaChannel => _t('الإقامة', 'Iqama');
+  String iqamaTitle(String prayer) => _t('حان وقت إقامة صلاة $prayer', 'Iqama for $prayer prayer');
+  String get iqamaBody => _t('أقيموا الصلاة', 'Establish the prayer');
+  String iqamaMinutes(int n) => _t('$n د', '$n min');
+  String iqamaAfter(String prayer) => _t('الإقامة بعد أذان $prayer بـ', 'Iqama after $prayer adhan by');
+  String minutesLabel(int n) => _t('$n دقيقة', '$n minutes');
+  String get iqamaTest => _t('تجربة صوت الإقامة', 'Test the iqama sound');
+
+  String get afterAzkarSetting => _t('تذكير أذكار ما بعد الصلاة', 'After-prayer azkar reminder');
+  String get afterAzkarSubtitle =>
+      _t('بعد الإقامة بعشر دقائق — اضغط الإشعار لقراءة الأذكار', '10 minutes after the iqama — tap to read the azkar');
+  String get afterAzkarChannel => _t('أذكار بعد الصلاة', 'After-prayer azkar');
+  String afterAzkarTitle(String prayer) => _t('أذكار بعد صلاة $prayer', 'Azkar after $prayer prayer');
+  String get afterAzkarBody => _t('اضغط لقراءة الأذكار بعد السلام من الصلاة', 'Tap to read the azkar after the prayer');
+  String get morningEveningReminders => _t('تذكير أذكار الصباح والمساء', 'Morning & evening azkar reminders');
+  String get alertsEnabledOnce =>
+      _t('تم تفعيل تنبيهات الأذان والإقامة والأذكار', 'Adhan, iqama and azkar alerts are on');
+  String get alertsNeedLocation =>
+      _t('تم تفعيل التنبيهات — حدّد موقعك ليعمل الأذان', 'Alerts are on — set your location for the adhan');
+  String get setLocation => _t('تحديد الموقع', 'Set location');
 }

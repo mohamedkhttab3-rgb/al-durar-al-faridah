@@ -23,7 +23,13 @@ class PrayerController extends ChangeNotifier {
     _madhabKey = Storage.getString(StorageKeys.prayerMadhab) ?? 'auto';
     _adhanOn = Storage.getBool(StorageKeys.prayerAdhanOn, false);
     _adhanSound = Storage.getBool(StorageKeys.prayerAdhanSound, true);
-    _muezzin = Storage.getString(StorageKeys.prayerMuezzin) ?? 'adhan_madinah';
+    _muezzin = Storage.getString(StorageKeys.prayerMuezzin) ?? 'adhan_makkah';
+    _fajrMuezzin = Storage.getString(StorageKeys.prayerFajrMuezzin) ?? 'fajr_makkah';
+    _iqamaOn = Storage.getBool(StorageKeys.prayerIqamaOn, true);
+    _afterAzkarOn = Storage.getBool(StorageKeys.prayerAfterAzkarOn, true);
+    for (final k in PrayerKind.values) {
+      _iqamaMinutes[k] = Storage.getInt(StorageKeys.prayerIqama(k.name), defaultIqama[k]!).clamp(1, 60).toInt();
+    }
     final saved = Storage.getStringList(StorageKeys.prayerAdhanPrayers);
     _adhanPrayers = saved.isEmpty && !Storage.getBool('${StorageKeys.prayerAdhanPrayers}_set', false)
         ? PrayerKind.values.toSet()
@@ -40,6 +46,22 @@ class PrayerController extends ChangeNotifier {
   late bool _adhanOn;
   late bool _adhanSound;
   late String _muezzin;
+  late String _fajrMuezzin;
+  late bool _iqamaOn;
+  late bool _afterAzkarOn;
+  final Map<PrayerKind, int> _iqamaMinutes = {};
+
+  /// المدة الافتراضية بين الأذان والإقامة (بالدقائق) — المعمول به في أكثر المساجد.
+  static const defaultIqama = {
+    PrayerKind.fajr: 25,
+    PrayerKind.dhuhr: 20,
+    PrayerKind.asr: 20,
+    PrayerKind.maghrib: 10,
+    PrayerKind.isha: 20,
+  };
+
+  /// المدة من الإقامة إلى انتهاء الصلاة تقريباً (لتذكير أذكار ما بعد الصلاة).
+  static const _prayerLength = Duration(minutes: 10);
   late Set<PrayerKind> _adhanPrayers;
   late int _hijriAdjust;
 
@@ -55,14 +77,74 @@ class PrayerController extends ChangeNotifier {
   bool get adhanOn => _adhanOn;
   bool get adhanSound => _adhanSound;
 
-  /// المؤذن المختار: adhan_makkah | adhan_madinah | adhan_cairo.
-  String get muezzin => _muezzin;
+  /// مؤذن باقي الصلوات (مفتاح من NotificationService.muezzins).
+  String get muezzin => _pick(_muezzin, NotificationService.instance.selectableMuezzins);
+
+  /// مؤذن الفجر (مفتاح من NotificationService.fajrMuezzins).
+  String get fajrMuezzin => _pick(_fajrMuezzin, NotificationService.instance.selectableFajr);
+
+  /// يعيد [key] إن كان صوته متاحاً، وإلا أول صوت متاح.
+  static String _pick(String key, List<String> available) =>
+      available.contains(key) || available.isEmpty ? key : available.first;
 
   Future<void> setMuezzin(String key) async {
     _muezzin = key;
     await Storage.put(StorageKeys.prayerMuezzin, key);
     notifyListeners();
     await rescheduleAdhan();
+  }
+
+  Future<void> setFajrMuezzin(String key) async {
+    _fajrMuezzin = key;
+    await Storage.put(StorageKeys.prayerFajrMuezzin, key);
+    notifyListeners();
+    await rescheduleAdhan();
+  }
+
+  bool get iqamaOn => _iqamaOn;
+  bool get afterAzkarOn => _afterAzkarOn;
+  int iqamaMinutes(PrayerKind k) => _iqamaMinutes[k] ?? defaultIqama[k]!;
+
+  Future<void> setIqamaOn(bool v) async {
+    _iqamaOn = v;
+    await Storage.put(StorageKeys.prayerIqamaOn, v);
+    notifyListeners();
+    await rescheduleAdhan();
+  }
+
+  Future<void> setIqamaMinutes(PrayerKind k, int minutes) async {
+    _iqamaMinutes[k] = minutes.clamp(1, 60).toInt();
+    await Storage.put(StorageKeys.prayerIqama(k.name), _iqamaMinutes[k]!);
+    notifyListeners();
+    await rescheduleAdhan();
+  }
+
+  Future<void> setAfterAzkarOn(bool v) async {
+    _afterAzkarOn = v;
+    await Storage.put(StorageKeys.prayerAfterAzkarOn, v);
+    notifyListeners();
+    await rescheduleAdhan();
+  }
+
+  /// أول تشغيل بعد التحديث: تفعيل تنبيهات الأذان والإقامة والأذكار مرة واحدة.
+  /// يعيد true إن فُعّلت (أي مُنح إذن الإشعارات).
+  Future<bool> enableAlertsOnce() async {
+    if (Storage.getBool(StorageKeys.alertsDefaultsDone, false)) return false;
+    await Storage.put(StorageKeys.alertsDefaultsDone, true);
+    final service = NotificationService.instance;
+    if (!await service.requestPermission()) return false;
+    _adhanOn = true;
+    _iqamaOn = true;
+    _afterAzkarOn = true;
+    await Storage.put(StorageKeys.prayerAdhanOn, true);
+    await Storage.put(StorageKeys.prayerIqamaOn, true);
+    await Storage.put(StorageKeys.prayerAfterAzkarOn, true);
+    final m = service.morning, e = service.evening;
+    if (!m.enabled) await service.saveMorning(ReminderSetting(enabled: true, minutesOfDay: m.minutesOfDay));
+    if (!e.enabled) await service.saveEvening(ReminderSetting(enabled: true, minutesOfDay: e.minutesOfDay));
+    notifyListeners();
+    await rescheduleAdhan();
+    return true;
   }
   Set<PrayerKind> get adhanPrayers => Set.unmodifiable(_adhanPrayers);
 
@@ -214,10 +296,15 @@ class PrayerController extends ChangeNotifier {
 
   // ───────────── جدولة الأذان ─────────────
 
-  /// عدد الأيام المجدولة مقدماً (حد iOS: 64 إشعاراً معلّقاً).
-  int get _daysAhead => Platform.isIOS ? 12 : 14;
+  /// عدد الأيام المجدولة مقدماً. iOS يسمح بـ 64 إشعاراً معلّقاً فقط (منها تذكيرا الصباح والمساء).
+  int _daysAhead(int perDay) {
+    if (!Platform.isIOS) return 14;
+    if (perDay == 0) return 1;
+    return (62 ~/ perDay).clamp(1, 12).toInt();
+  }
 
-  /// يعيد جدولة إشعارات الأذان للأيام القادمة. يُستدعى عند فتح التطبيق وعند تغيّر أي إعداد.
+  /// يعيد جدولة تنبيهات الأذان والإقامة وأذكار ما بعد الصلاة للأيام القادمة.
+  /// يُستدعى عند فتح التطبيق وعند تغيّر أي إعداد.
   Future<void> rescheduleAdhan() async {
     final service = NotificationService.instance;
     final t = S.forCode(Storage.getString(StorageKeys.languageCode) ?? 'ar');
@@ -225,24 +312,49 @@ class PrayerController extends ChangeNotifier {
       await service.scheduleAdhan(const [], withSound: false, t: t);
       return;
     }
+    final perDay = _adhanPrayers.length * (1 + (_iqamaOn ? 1 : 0) + (_afterAzkarOn ? 1 : 0));
     final now = DateTime.now();
     final events = <AdhanEvent>[];
-    for (var d = 0; d < _daysAhead; d++) {
+    for (var d = 0; d < _daysAhead(perDay); d++) {
       final day = dayFor(now.add(Duration(days: d)));
       if (day == null) continue;
       for (final kind in PrayerKind.values) {
         if (!_adhanPrayers.contains(kind)) continue;
         final time = day.timeOf(kind);
-        if (!time.isAfter(now)) continue;
+        // صلاة الجمعة: لا إقامة بعد مدة ثابتة (تسبقها الخطبة)
+        final jumuah = kind == PrayerKind.dhuhr && time.weekday == DateTime.friday;
+        final name = jumuah ? t.jumuah : t.prayerName(kind);
+        final slot = d * 10 + kind.index;
         events.add(AdhanEvent(
-          id: 2000 + d * 10 + kind.index,
+          id: 2000 + slot,
           time: time,
-          title: t.adhanTitle(t.prayerName(kind)),
+          title: t.adhanTitle(name),
           body: t.adhanBody(_place),
-          sound: kind == PrayerKind.fajr ? NotificationService.fajrSound : null,
+          sound: kind == PrayerKind.fajr ? fajrMuezzin : muezzin,
         ));
+        final iqama = time.add(Duration(minutes: iqamaMinutes(kind)));
+        if (_iqamaOn && !jumuah) {
+          events.add(AdhanEvent(
+            id: 3000 + slot,
+            time: iqama,
+            title: t.iqamaTitle(name),
+            body: t.iqamaBody,
+            kind: AlertKind.iqama,
+            sound: NotificationService.iqamaSound,
+          ));
+        }
+        if (_afterAzkarOn) {
+          events.add(AdhanEvent(
+            id: 4000 + slot,
+            time: jumuah ? time.add(const Duration(minutes: 50)) : iqama.add(_prayerLength),
+            title: t.afterAzkarTitle(name),
+            body: t.afterAzkarBody,
+            kind: AlertKind.afterAzkar,
+            payload: 'azkar:afterPrayer',
+          ));
+        }
       }
     }
-    await service.scheduleAdhan(events, withSound: _adhanSound, t: t, muezzin: _muezzin);
+    await service.scheduleAdhan(events, withSound: _adhanSound, t: t);
   }
 }

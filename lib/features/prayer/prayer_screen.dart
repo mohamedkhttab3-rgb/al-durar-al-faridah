@@ -8,6 +8,7 @@ import '../../core/services/notification_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/hijri_date.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../azkar/screens/reminder_settings_screen.dart';
 import 'location_picker_screen.dart';
 import 'prayer_controller.dart';
 import 'prayer_logic.dart';
@@ -270,7 +271,7 @@ class _AdhanCard extends StatelessWidget {
           SwitchListTile(
             secondary: const Icon(Icons.notifications_active_rounded, color: AppColors.gold),
             title: Text(s.adhanTitleSetting),
-            subtitle: Text(s.adhanSubtitle),
+            subtitle: Text(c.adhanOn && !c.hasLocation ? s.adhanNeedsLocation : s.adhanSubtitle),
             value: c.adhanOn,
             onChanged: (v) async {
               if (v && !c.hasLocation) {
@@ -296,27 +297,68 @@ class _AdhanCard extends StatelessWidget {
               value: c.adhanSound,
               onChanged: c.setAdhanSound,
             ),
-            if (c.adhanSound) ...[
+            if (c.adhanSound && service.selectableFajr.isNotEmpty) ...[
               const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.wb_twilight_rounded, color: AppColors.gold),
+                title: Text(s.fajrMuezzinTitle),
+                subtitle: Text(s.muezzinName(c.fajrMuezzin)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _pickMuezzin(context, s.fajrMuezzinTitle, service.selectableFajr, c.fajrMuezzin,
+                    c.setFajrMuezzin),
+              ),
+            ],
+            if (c.adhanSound && service.selectableMuezzins.isNotEmpty) ...[
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.mosque_rounded, color: AppColors.gold),
+                title: Text(s.muezzinTitle),
+                subtitle: Text(s.muezzinName(c.muezzin)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () =>
+                    _pickMuezzin(context, s.muezzinTitle, service.selectableMuezzins, c.muezzin, c.setMuezzin),
+              ),
+            ],
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.groups_rounded),
+              title: Text(s.iqamaSetting),
+              subtitle: Text(s.iqamaSubtitle),
+              value: c.iqamaOn,
+              onChanged: c.setIqamaOn,
+            ),
+            if (c.iqamaOn)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(s.muezzinTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final k in PrayerKind.values)
+                      ActionChip(
+                        label: Text('${s.prayerName(k)} ${s.iqamaMinutes(c.iqamaMinutes(k))}'),
+                        onPressed: () => _editIqama(context, c, k),
+                      ),
+                  ],
                 ),
               ),
-              for (final m in service.selectableMuezzins.where((m) => m != 'adhan'))
-                RadioListTile<String>(
-                  value: m,
-                  groupValue: service.selectableMuezzins.contains(c.muezzin)
-                      ? c.muezzin
-                      : service.selectableMuezzins.first,
-                  title: Text(s.muezzinName(m)),
-                  onChanged: (v) {
-                    if (v != null) c.setMuezzin(v);
-                  },
-                ),
-            ],
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.auto_stories_rounded),
+              title: Text(s.afterAzkarSetting),
+              subtitle: Text(s.afterAzkarSubtitle),
+              value: c.afterAzkarOn,
+              onChanged: c.setAfterAzkarOn,
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.wb_sunny_outlined),
+              title: Text(s.morningEveningReminders),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const ReminderSettingsScreen())),
+            ),
             if (!exactOk) ...[
               const Divider(height: 1),
               ListTile(
@@ -336,17 +378,115 @@ class _AdhanCard extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.play_circle_outline_rounded),
               title: Text(s.adhanTest),
-              onTap: () => service.showAdhanTest(withSound: c.adhanSound, t: s, muezzin: c.muezzin),
+              onTap: () => service.showAdhanTest(withSound: c.adhanSound, t: s, sound: c.muezzin),
             ),
-            if (service.bundledMuezzins.contains(NotificationService.fajrSound))
+            if (c.adhanSound && service.bundledMuezzins.contains(NotificationService.iqamaSound))
               ListTile(
-                leading: const Icon(Icons.wb_twilight_rounded),
-                title: Text(s.adhanTestFajr),
-                onTap: () => service.showAdhanTest(
-                    withSound: c.adhanSound, t: s, muezzin: NotificationService.fajrSound),
+                leading: const Icon(Icons.play_circle_outline_rounded),
+                title: Text(s.iqamaTest),
+                onTap: () => service.showAdhanTest(withSound: true, t: s, sound: NotificationService.iqamaSound),
               ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// قائمة اختيار المؤذن مع زر تجربة لكل صوت.
+  static Future<void> _pickMuezzin(BuildContext context, String title, List<String> keys, String current,
+      Future<void> Function(String) onPick) {
+    final s = S.of(context);
+    final service = NotificationService.instance;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 6),
+                child: Text(s.chooseMuezzin, style: Theme.of(ctx).textTheme.bodySmall),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final k in keys)
+                      RadioListTile<String>(
+                        value: k,
+                        groupValue: current,
+                        title: Text(s.muezzinName(k)),
+                        secondary: IconButton(
+                          tooltip: s.adhanTest,
+                          icon: const Icon(Icons.play_circle_fill_rounded, color: AppColors.gold),
+                          onPressed: () => service.showAdhanTest(withSound: true, t: s, sound: k),
+                        ),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          service.stopTest();
+                          onPick(v);
+                          Navigator.of(ctx).pop();
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                onPressed: service.stopTest,
+                icon: const Icon(Icons.stop_circle_outlined),
+                label: Text(s.stopPreview),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).whenComplete(service.stopTest);
+  }
+
+  /// تعديل المدة بين الأذان والإقامة لصلاة واحدة.
+  static Future<void> _editIqama(BuildContext context, PrayerController c, PrayerKind k) {
+    final s = S.of(context);
+    var m = c.iqamaMinutes(k);
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(s.iqamaAfter(s.prayerName(k)), style: const TextStyle(fontSize: 16)),
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton.filledTonal(
+                onPressed: m <= 1 ? null : () => set(() => m--),
+                icon: const Icon(Icons.remove),
+              ),
+              SizedBox(
+                width: 110,
+                child: Center(
+                  child: Text(s.minutesLabel(m), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              IconButton.filledTonal(
+                onPressed: m >= 60 ? null : () => set(() => m++),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel)),
+            FilledButton(
+              onPressed: () {
+                c.setIqamaMinutes(k, m);
+                Navigator.of(ctx).pop();
+              },
+              child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+            ),
+          ],
+        ),
       ),
     );
   }

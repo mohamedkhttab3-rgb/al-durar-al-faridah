@@ -80,6 +80,8 @@ void _patchAndroidManifest() {
     'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_FINE_LOCATION',
     'android.permission.SCHEDULE_EXACT_ALARM',
+    // أندرويد 13+: إذن المنبّهات الدقيقة يُمنح تلقائياً لتطبيقات المنبّه/الأذان (خارج متجر Play)
+    'android.permission.USE_EXACT_ALARM',
   ];
   final missing = permissions.where((p) => !s.contains('"$p"')).toList();
   if (missing.isNotEmpty) {
@@ -153,20 +155,26 @@ void _patchAndroidGradle() {
   }
 }
 
-/// ينسخ assets/sounds/adhan.mp3 (إن وُجد) إلى مورد أندرويد res/raw ليكون صوت إشعار الأذان.
+/// ينسخ أصوات الأذان والإقامة من assets/sounds إلى مورد أندرويد res/raw لتكون أصوات الإشعارات.
 void _copyAdhanSound() {
-  // أصوات المؤذنين: adhan_makkah.mp3، adhan_madinah.mp3، adhan_cairo.mp3 (و adhan.mp3 القديم)
-  const names = ['adhan_makkah', 'adhan_madinah', 'adhan_cairo', 'adhan_fajr', 'adhan'];
+  final srcDir = Directory('assets/sounds');
+  if (!srcDir.existsSync()) return;
+  final dir = Directory('android/app/src/main/res/raw')..createSync(recursive: true);
+  final valid = RegExp(r'^[a-z][a-z0-9_]*\.mp3$'); // أسماء موارد أندرويد
   var copied = 0;
-  for (final n in names) {
-    final src = File('assets/sounds/$n.mp3');
-    if (!src.existsSync()) continue;
-    final dir = Directory('android/app/src/main/res/raw')..createSync(recursive: true);
-    src.copySync('${dir.path}/$n.mp3');
+  for (final f in srcDir.listSync().whereType<File>()) {
+    final name = f.uri.pathSegments.last;
+    if (!valid.hasMatch(name)) continue;
+    f.copySync('${dir.path}/$name');
     copied++;
-    stdout.writeln('✓ صوت الأذان: $n.mp3 → res/raw');
   }
-  if (copied == 0) stdout.writeln('• لا توجد ملفات أذان في assets/sounds — سيستعمل الأذان صوت النظام');
+  // منع حذف الأصوات عند تصغير الموارد (تُستدعى بالاسم وقت التشغيل)
+  File('${dir.path}/keep.xml').writeAsStringSync(
+      '<?xml version="1.0" encoding="utf-8"?>\n'
+      '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*" />\n');
+  stdout.writeln(copied == 0
+      ? '• لا توجد ملفات أذان في assets/sounds — سيستعمل الأذان صوت النظام'
+      : '✓ أصوات الأذان والإقامة: $copied ملف → res/raw');
 }
 
 // ───────────────────────── iOS ─────────────────────────
