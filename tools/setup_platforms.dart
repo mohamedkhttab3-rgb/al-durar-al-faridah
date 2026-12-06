@@ -44,6 +44,7 @@ Future<void> main() async {
   _copyAdhanSound();
   _patchAndroidGradle();
   _patchAndroidSigning();
+  _writeMainActivity();
   _patchIosInfoPlist();
   _patchIosAppDelegate();
 
@@ -85,6 +86,8 @@ void _patchAndroidManifest() {
     'android.permission.SCHEDULE_EXACT_ALARM',
     // أندرويد 13+: إذن المنبّهات الدقيقة يُمنح تلقائياً لتطبيقات المنبّه/الأذان (خارج متجر Play)
     'android.permission.USE_EXACT_ALARM',
+    // طلب استثناء التطبيق من توفير البطارية (حتى لا يمنع النظام الأذان)
+    'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
   ];
   final missing = permissions.where((p) => !s.contains('"$p"')).toList();
   if (missing.isNotEmpty) {
@@ -157,6 +160,104 @@ void _patchAndroidGradle() {
     stdout.writeln('• ${file.path} مُعدّ مسبقاً');
   }
 }
+
+/// MainActivity بقناة «durar/system»: حالة توفير البطارية وطلب استثنائها وفتح «التشغيل التلقائي».
+void _writeMainActivity() {
+  final dir = Directory('android/app/src/main');
+  if (!dir.existsSync()) return;
+  final files = dir
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('MainActivity.kt'))
+      .toList();
+  if (files.isEmpty) {
+    stdout.writeln('• لم يُعثر على MainActivity.kt');
+    return;
+  }
+  final file = files.first;
+  final pkg = RegExp(r'^package\s+([\w.]+)', multiLine: true).firstMatch(file.readAsStringSync())?.group(1) ??
+      'com.aldurar.al_durar_al_faridah';
+  file.writeAsStringSync(_mainActivity.replaceFirst('PKG', pkg));
+  stdout.writeln('✓ MainActivity: قناة إعدادات النظام (البطارية/التشغيل التلقائي)');
+}
+
+const _mainActivity = r'''
+package PKG
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "durar/system").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "batteryUnrestricted" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                        result.success(pm.isIgnoringBatteryOptimizations(packageName))
+                    }
+                    "requestBatteryUnrestricted" -> result.success(
+                        tryStart(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + packageName))) ||
+                            tryStart(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) ||
+                            openAppSettings()
+                    )
+                    "openAutostart" -> result.success(openAutostart())
+                    "openAppSettings" -> result.success(openAppSettings())
+                    "manufacturer" -> result.success(Build.MANUFACTURER ?: "")
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("ERR", e.message, null)
+            }
+        }
+    }
+
+    private fun tryStart(i: Intent): Boolean = try {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(i)
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun openAppSettings(): Boolean =
+        tryStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName)))
+
+    private fun openAutostart(): Boolean {
+        val screens = listOf(
+            ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+            ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
+            ComponentName("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+            ComponentName("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
+            ComponentName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"),
+            ComponentName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+            ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+            ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),
+            ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"),
+            ComponentName("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"),
+            ComponentName("com.asus.mobilemanager", "com.asus.mobilemanager.entry.FunctionActivity"),
+            ComponentName("com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity"),
+            ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            ComponentName("com.samsung.android.sm", "com.samsung.android.sm.battery.ui.BatteryActivity")
+        )
+        for (c in screens) {
+            if (tryStart(Intent().setComponent(c))) return true
+        }
+        return openAppSettings()
+    }
+}
+''';
 
 /// توقيع ثابت لنسخ أندرويد: بدونه يوقَّع كل بناء بمفتاح عشوائي فيرفض الهاتف تثبيت التحديث
 /// فوق النسخة السابقة. المفتاح يأتي من سر المستودع DURAR_KEYSTORE (يُفك إلى مسار DURAR_KEYSTORE_PATH).

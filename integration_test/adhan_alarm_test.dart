@@ -50,6 +50,11 @@ void main() {
     expect(iqama, greaterThanOrEqualTo(30));
     expect(azkar, greaterThanOrEqualTo(30));
     expect(pending.any((p) => p.id == 4900), isTrue);
+    final st = NotificationService.instance.lastStatus!;
+    // ignore: avoid_print
+    print('ALARM-TEST status $st');
+    expect(st['failed'], 0);
+    expect(st['next'], isNotNull);
   });
 
   testWidgets('adhan and iqama fire on time', (tester) async {

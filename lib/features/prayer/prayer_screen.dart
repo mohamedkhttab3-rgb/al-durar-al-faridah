@@ -9,6 +9,7 @@ import '../../core/services/notification_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/hijri_date.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../../core/services/system_settings.dart';
 import '../azkar/screens/reminder_settings_screen.dart';
 import 'location_picker_screen.dart';
 import 'prayer_controller.dart';
@@ -289,6 +290,10 @@ class _AdhanCard extends StatelessWidget {
               } else {
                 showSnack(context, v ? s.adhanEnabled : s.adhanDisabled);
                 onExactChanged();
+                // حتى لا يوقف النظام الأذان لتوفير البطارية
+                if (v && await SystemSettings.batteryUnrestricted() == false) {
+                  await SystemSettings.requestBatteryUnrestricted();
+                }
               }
             },
           ),
@@ -364,11 +369,7 @@ class _AdhanCard extends StatelessWidget {
                   .push(MaterialPageRoute<void>(builder: (_) => const ReminderSettingsScreen())),
             ),
             const Divider(height: 1),
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.battery_saver_outlined),
-              title: Text(s.batteryTip, style: const TextStyle(fontSize: 12.5, height: 1.6)),
-            ),
+            const _AdhanHealth(),
             if (!exactOk) ...[
               const Divider(height: 1),
               ListTile(
@@ -497,6 +498,136 @@ class _AdhanCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// «حالة الأذان»: كل ما قد يمنع الأذان على الجهاز، مع أزرار الإصلاح وتجربة حقيقية بعد دقيقة.
+class _AdhanHealth extends StatefulWidget {
+  const _AdhanHealth();
+
+  @override
+  State<_AdhanHealth> createState() => _AdhanHealthState();
+}
+
+class _AdhanHealthState extends State<_AdhanHealth> with WidgetsBindingObserver {
+  bool? _notif, _exact, _battery;
+  DateTime? _testAt;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // بعد الرجوع من إعدادات النظام
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final n = NotificationService.instance;
+    final notif = await n.notificationsAllowed();
+    final exact = await n.canScheduleExact();
+    final battery = await SystemSettings.batteryUnrestricted();
+    if (!mounted) return;
+    setState(() {
+      _notif = notif;
+      _exact = exact;
+      _battery = battery;
+    });
+  }
+
+  Widget _row(String label, bool? ok, {String? action, VoidCallback? onAction}) {
+    final color = ok == null ? Colors.grey : (ok ? Colors.green : Colors.redAccent);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Icon(ok == false ? Icons.error_rounded : Icons.check_circle_rounded, size: 20, color: color),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 13.5))),
+          if (action != null)
+            TextButton(onPressed: onAction, style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: Text(action)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = context.watch<PrayerController>();
+    final service = NotificationService.instance;
+    final st = service.lastStatus;
+    final ok = (st?['ok'] as num?)?.toInt() ?? 0;
+    final failed = (st?['failed'] as num?)?.toInt() ?? 0;
+    final nextMs = (st?['next'] as num?)?.toInt();
+    final next = nextMs == null ? null : DateTime.fromMillisecondsSinceEpoch(nextMs);
+    final nextTitle = st?['nextTitle'] as String?;
+    final loc = MaterialLocalizations.of(context);
+    String fmt(DateTime d) =>
+        '${loc.formatShortDate(d)} ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(d))}';
+    final scheduledOk = ok > 0 && next != null && next.isAfter(DateTime.now());
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.adhanHealthTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          _row(s.healthNotifications, _notif,
+              action: _notif == false ? s.healthAllow : null,
+              onAction: () async {
+                await service.requestPermission();
+                await SystemSettings.openAppSettings();
+              }),
+          _row(s.healthExact, _exact,
+              action: _exact == false ? s.healthAllow : null,
+              onAction: () async {
+                await service.requestExactAlarms();
+                await c.rescheduleAdhan();
+                _refresh();
+              }),
+          _row(s.healthBattery, _battery,
+              action: _battery == true ? null : s.healthAllow, onAction: SystemSettings.requestBatteryUnrestricted),
+          _row(s.healthAutostart, null, action: s.healthOpen, onAction: SystemSettings.openAutostart),
+          _row(
+            scheduledOk
+                ? s.healthScheduled(ok, '${nextTitle ?? ''} — ${fmt(next!)}')
+                : (st == null ? s.healthNotScheduled : s.healthScheduleFailed(failed)),
+            scheduledOk,
+            action: scheduledOk ? null : s.healthRetry,
+            onAction: () async {
+              await c.rescheduleAdhan();
+              if (mounted) setState(() {});
+            },
+          ),
+          if (st?['error'] != null && failed > 0)
+            Text('${st!['error']}', style: const TextStyle(fontSize: 11, color: Colors.redAccent)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.timer_outlined),
+            label: Text(_testAt == null ? s.testInOneMinute : s.testScheduledAt(loc.formatTimeOfDay(TimeOfDay.fromDateTime(_testAt!)))),
+            onPressed: () async {
+              final at = await service.scheduleTestInOneMinute(
+                  withSound: c.adhanSound, t: s, sound: c.adhanSound ? c.muezzin : null);
+              if (!mounted) return;
+              setState(() => _testAt = at);
+              showSnack(context, at == null ? s.healthScheduleFailed(1) : s.testInOneMinuteHint);
+            },
+          ),
+        ],
       ),
     );
   }

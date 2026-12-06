@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -350,8 +351,57 @@ class NotificationService {
 
     final exact = await canScheduleExact();
     final now = DateTime.now();
+    var ok = 0, failed = 0;
+    String? lastError;
+    AdhanEvent? next;
     for (final e in events) {
       if (!e.time.isAfter(now)) continue;
+      if (await _schedule(e, t, withSound: withSound, exact: exact, onError: (err) => lastError = err)) {
+        ok++;
+        if (e.kind == AlertKind.adhan && (next == null || e.time.isBefore(next.time))) next = e;
+      } else {
+        failed++;
+      }
+    }
+    // سجلّ آخر جدولة يظهر في شاشة المواقيت («حالة الأذان») للتشخيص على الجهاز نفسه
+    await Storage.put(
+      _statusKey,
+      jsonEncode({
+        'at': now.millisecondsSinceEpoch,
+        'ok': ok,
+        'failed': failed,
+        'exact': exact,
+        if (next != null) 'next': next.time.millisecondsSinceEpoch,
+        if (next != null) 'nextTitle': next.title,
+        if (lastError != null) 'error': lastError,
+      }),
+    );
+  }
+
+  static const _statusKey = 'alerts_status_v1';
+
+  /// آخر جدولة: عدد التنبيهات وأقرب أذان وآخر خطأ (إن وُجد).
+  Map<String, dynamic>? get lastStatus {
+    final raw = Storage.getString(_statusKey);
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// يجدول تنبيهاً واحداً؛ إن رفض النظام نوع المنبّه يُجرَّب الأضعف منه.
+  Future<bool> _schedule(AdhanEvent e, S t,
+      {required bool withSound, required bool exact, void Function(String)? onError}) async {
+    // الأذان: منبّه «ساعة» (setAlarmClock) — أدق وأثبت أنواع المنبّهات، لا يؤخّره توفير الطاقة.
+    // الإقامة والأذكار: منبّه دقيق عادي. وإن لم يُسمح بالدقيق: غير دقيق.
+    final modes = <AndroidScheduleMode>[
+      if (exact && e.kind == AlertKind.adhan) AndroidScheduleMode.alarmClock,
+      if (exact) AndroidScheduleMode.exactAllowWhileIdle,
+      AndroidScheduleMode.inexactAllowWhileIdle,
+    ];
+    for (final mode in modes) {
       try {
         await _plugin.zonedSchedule(
           e.id,
@@ -359,19 +409,41 @@ class NotificationService {
           e.body,
           tz.TZDateTime.from(e.time, tz.local),
           _details(t, kind: e.kind, withSound: withSound, sound: e.sound),
-          // الأذان: منبّه «ساعة» (setAlarmClock) — أدق وأثبت أنواع المنبّهات في أندرويد،
-          // لا يؤخّره توفير الطاقة. الإقامة والأذكار: منبّه دقيق عادي.
-          androidScheduleMode: !exact
-              ? AndroidScheduleMode.inexactAllowWhileIdle
-              : e.kind == AlertKind.adhan
-                  ? AndroidScheduleMode.alarmClock
-                  : AndroidScheduleMode.exactAllowWhileIdle,
+          androidScheduleMode: mode,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
           payload: e.payload,
         );
+        return true;
       } catch (err) {
-        debugPrint('scheduleAdhan ${e.id}: $err');
+        debugPrint('schedule ${e.id} ($mode): $err');
+        onError?.call('$mode: $err');
       }
+    }
+    return false;
+  }
+
+  /// تجربة حقيقية: أذان مجدول بعد دقيقة بنفس طريقة أذان الصلاة (لإغلاق التطبيق والشاشة والتأكد).
+  Future<DateTime?> scheduleTestInOneMinute({required bool withSound, required S t, String? sound}) async {
+    if (!_ready) return null;
+    final at = DateTime.now().add(const Duration(minutes: 1));
+    final ok = await _schedule(
+      AdhanEvent(id: 1950, time: at, title: t.adhanTestTitle, body: t.adhanTestScheduledBody, sound: sound),
+      t,
+      withSound: withSound,
+      exact: await canScheduleExact(),
+    );
+    return ok ? at : null;
+  }
+
+  /// هل الإشعارات مسموحة للتطبيق؟
+  Future<bool> notificationsAllowed() async {
+    if (!_ready) return false;
+    if (!Platform.isAndroid) return true;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.areNotificationsEnabled() ?? true;
+    } catch (_) {
+      return true;
     }
   }
 

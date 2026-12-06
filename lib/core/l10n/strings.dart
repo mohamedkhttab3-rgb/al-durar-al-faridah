@@ -393,6 +393,31 @@ class S {
   String get mushafBgCream => _t('كريمي (سمني)', 'Cream');
   String get mushafBgWhite => _t('أبيض', 'White');
   String get mushafBgNight => _t('ليلي', 'Night');
+  String get adhanHealthTitle => _t('حالة الأذان على هذا الجهاز', 'Adhan status on this phone');
+  String get healthNotifications => _t('الإشعارات مسموحة', 'Notifications allowed');
+  String get healthExact => _t('المنبّه في الوقت بالضبط', 'Exact alarms allowed');
+  String get healthBattery => _t('البطارية «غير مقيّدة» للتطبيق', 'Battery unrestricted for the app');
+  String get healthAutostart =>
+      _t('التشغيل التلقائي (شاومي، أوبو، فيفو، هواوي، إنفنكس…)', 'Autostart (Xiaomi, Oppo, Vivo, Huawei, Infinix…)');
+  String get healthAllow => _t('السماح', 'Allow');
+  String get healthOpen => _t('فتح', 'Open');
+  String get healthRetry => _t('إعادة', 'Retry');
+  String healthScheduled(int n, String next) => _t('مجدول $n تنبيهاً — القادم: $next', '$n alerts scheduled — next: $next');
+  String get healthNotScheduled => _t('لم تُجدول التنبيهات بعد', 'Alerts not scheduled yet');
+  String healthScheduleFailed(int n) =>
+      _t('تعذّرت جدولة $n تنبيه — اضغط «إعادة»', 'Could not schedule $n alerts — tap Retry');
+  String get testInOneMinute => _t('تجربة الأذان بعد دقيقة', 'Test the adhan in one minute');
+  String testScheduledAt(String time) => _t('التجربة مجدولة الساعة $time', 'Test scheduled at $time');
+  String get testInOneMinuteHint => _t(
+      'اقفل التطبيق والشاشة الآن وانتظر دقيقة. إن لم يصل الأذان: فعّل «السماح» للبطارية و«التشغيل التلقائي».',
+      'Close the app and lock the screen now. If nothing comes, allow battery and autostart.');
+  String get adhanTestScheduledBody =>
+      _t('هذه تجربة: إن وصلك هذا الإشعار فالأذان يعمل على جهازك ✓', 'Test: if you see this, the adhan works on your phone ✓');
+  String get batteryPromptTitle => _t('حتى يعمل الأذان في وقته', 'So the adhan arrives on time');
+  String get batteryPromptBody => _t(
+      'بعض الهواتف توقف تنبيهات التطبيقات لتوفير البطارية. اسمح للتطبيق بالعمل في الخلفية، وفعّل «التشغيل التلقائي» إن وُجد في جهازك.',
+      'Some phones stop app alarms to save battery. Allow the app to run in the background and enable autostart if your phone has it.');
+  String get later => _t('لاحقاً', 'Later');
   String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'

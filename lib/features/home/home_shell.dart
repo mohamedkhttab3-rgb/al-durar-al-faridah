@@ -5,6 +5,9 @@ import '../../core/l10n/strings.dart';
 
 import '../../core/data/load_status.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/services/storage.dart';
+import '../../core/services/system_settings.dart';
+import '../../core/theme/app_theme.dart';
 import '../azkar/data/azkar_repository.dart';
 import '../azkar/screens/azkar_categories_screen.dart';
 import '../azkar/screens/azkar_reader_screen.dart';
@@ -34,6 +37,7 @@ class _HomeShellState extends State<HomeShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _onTap(); // فُتح التطبيق بالضغط على إشعار
       await _enableAlertsOnce();
+      await _batteryPromptOnce();
     });
   }
 
@@ -60,6 +64,43 @@ class _HomeShellState extends State<HomeShell> {
                   .push(MaterialPageRoute<void>(builder: (_) => const LocationPickerScreen())),
             ),
     ));
+  }
+
+  /// مرة واحدة: إن كان الأذان مفعّلاً والتطبيق مقيّد البطارية، نشرح ونطلب السماح.
+  /// (شركات كثيرة توقف منبّهات التطبيقات المثبّتة من خارج المتجر لتوفير البطارية.)
+  Future<void> _batteryPromptOnce() async {
+    if (Storage.getBool(StorageKeys.batteryPromptDone, false) || !mounted) return;
+    final prayer = context.read<PrayerController>();
+    if (!prayer.adhanOn) return;
+    final unrestricted = await SystemSettings.batteryUnrestricted();
+    if (unrestricted != false || !mounted) return;
+    await Storage.put(StorageKeys.batteryPromptDone, true);
+    final s = S.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.notifications_active_rounded, color: AppColors.gold),
+        title: Text(s.batteryPromptTitle),
+        content: Text(s.batteryPromptBody, style: const TextStyle(height: 1.7)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.later)),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              SystemSettings.openAutostart();
+            },
+            child: Text(s.healthAutostart.split(' (').first),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              SystemSettings.requestBatteryUnrestricted();
+            },
+            child: Text(s.healthAllow),
+          ),
+        ],
+      ),
+    );
   }
 
   /// فتح الأذكار المناسبة عند الضغط على إشعار.

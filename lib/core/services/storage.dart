@@ -87,6 +87,7 @@ class StorageKeys {
   static const prayerAdhanSound = 'pr_adhan_sound';
   static const prayerMuezzin = 'pr_muezzin';
   static const mushafBg = 'mushaf_bg';
+  static const batteryPromptDone = 'battery_prompt_v1';
   static const prayerFajrMuezzin = 'pr_fajr_muezzin';
   static const prayerIqamaOn = 'pr_iqama_on';
   static const prayerAfterAzkarOn = 'pr_after_azkar_on';
