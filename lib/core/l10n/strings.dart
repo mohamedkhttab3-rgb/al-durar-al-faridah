@@ -442,7 +442,6 @@ class S {
   String get afterAzkarChannel => _t('أذكار بعد الصلاة', 'After-prayer azkar');
   String afterAzkarTitle(String prayer) => _t('أذكار بعد صلاة $prayer', 'Azkar after $prayer prayer');
   String get afterAzkarBody => _t('اضغط لقراءة الأذكار بعد السلام من الصلاة', 'Tap to read the azkar after the prayer');
-  String get morningEveningReminders => _t('تذكير أذكار الصباح والمساء', 'Morning & evening azkar reminders');
   String get alertsEnabledOnce =>
       _t('تم تفعيل تنبيهات الأذان والإقامة والأذكار', 'Adhan, iqama and azkar alerts are on');
   String get alertsNeedLocation =>
