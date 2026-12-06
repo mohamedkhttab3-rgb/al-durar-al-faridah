@@ -311,7 +311,11 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                         Widget digital(BuildContext _) => ColoredBox(
                               color: palette.paper,
                               child: Padding(
-                                padding: EdgeInsets.only(top: math.max(MediaQuery.viewPaddingOf(context).top, 26)),
+                                // بعيداً عن كاميرا الشاشة وشريط الإيماءات على كل الأجهزة
+                                padding: EdgeInsets.only(
+                                  top: math.max(MediaQuery.viewPaddingOf(context).top, 26),
+                                  bottom: math.max(MediaQuery.viewPaddingOf(context).bottom, 10),
+                                ),
                                 child: MushafPageView(
                               key: ValueKey<int>(index),
                               page: repo.mushafPages[index],

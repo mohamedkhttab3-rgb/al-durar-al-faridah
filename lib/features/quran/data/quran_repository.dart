@@ -62,7 +62,9 @@ class QuranRepository extends ChangeNotifier {
       }
       mushafPages = await loadAssetInBackground(DataAssets.mushafPages, parseMushaf) ?? const [];
       // مصحف المدينة بخطوط الصفحات (تُنزَّل عند الحاجة وتُحفظ؛ وإلا يُعرض الخط الرقمي بنفس الأسطر)
-      mushafV2 = await loadAssetInBackground<MushafV2?>(DataAssets.mushafV2, parseMushafV2);
+      if (kUseQcfPageFonts) {
+        mushafV2 = await loadAssetInBackground<MushafV2?>(DataAssets.mushafV2, parseMushafV2);
+      }
       status = surahs.isEmpty ? LoadStatus.empty : LoadStatus.ready;
     } catch (e) {
       status = LoadStatus.error;
