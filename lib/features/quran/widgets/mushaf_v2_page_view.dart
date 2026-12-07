@@ -191,7 +191,8 @@ class _MushafV2PageViewState extends State<MushafV2PageView> {
         final bottom = math.max(insets.bottom, 18.0) + 4;
         final areaW = w - 2 * hPad;
         final areaH = h - top - bottom;
-        final textW = areaW * 0.97 * widget.fontScale.clamp(0.7, 1.0).toDouble();
+        // حجم ثابت: الصفحة كلها داخل حدودها دائماً (لا يتأثر بإعداد حجم الخط)
+        final textW = areaW * 0.97;
         const lineCount = 15;
         final lineH = areaH / lineCount;
 

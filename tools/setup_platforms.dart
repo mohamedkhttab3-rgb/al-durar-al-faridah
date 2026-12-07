@@ -281,6 +281,7 @@ class MainActivity : FlutterActivity() {
                     "openAutostart" -> result.success(openAutostart())
                     "openAppSettings" -> result.success(openAppSettings())
                     "manufacturer" -> result.success(Build.MANUFACTURER ?: "")
+                    "openUrl" -> result.success(tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url") ?: ""))))
                     // الأذان يُشغَّل على صوت «المنبّه» (لا صوت الوسائط)
                     "alarmVolume" -> {
                         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager

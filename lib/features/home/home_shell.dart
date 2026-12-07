@@ -7,6 +7,7 @@ import '../../core/data/load_status.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/services/storage.dart';
 import '../../core/services/system_settings.dart';
+import '../../core/services/update_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../azkar/data/azkar_repository.dart';
 import '../azkar/screens/azkar_categories_screen.dart';
@@ -38,6 +39,7 @@ class _HomeShellState extends State<HomeShell> {
       _onTap(); // فُتح التطبيق بالضغط على إشعار
       await _enableAlertsOnce();
       await _batteryPromptOnce();
+      await _checkUpdate();
     });
   }
 
@@ -97,6 +99,38 @@ class _HomeShellState extends State<HomeShell> {
               SystemSettings.requestBatteryUnrestricted();
             },
             child: Text(s.healthAllow),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// إشعار داخل التطبيق إن صدر تحديث على الرابط نفسه.
+  Future<void> _checkUpdate() async {
+    final info = await UpdateService.check();
+    if (info == null || !mounted) return;
+    final s = S.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.system_update_rounded, color: AppColors.gold),
+        title: Text(s.updateTitle),
+        content: Text(s.updateBody, style: const TextStyle(height: 1.7)),
+        actions: [
+          TextButton(
+            onPressed: () {
+              UpdateService.dismiss(info.build);
+              Navigator.of(ctx).pop();
+            },
+            child: Text(s.later),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              SystemSettings.openUrl(info.apkUrl);
+            },
+            icon: const Icon(Icons.download_rounded),
+            label: Text(s.updateNow),
           ),
         ],
       ),

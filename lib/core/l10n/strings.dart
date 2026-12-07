@@ -421,6 +421,11 @@ class S {
   String healthAlarmVolume(int v) =>
       _t('صوت المنبّه (يُشغَّل عليه الأذان): $v٪', 'Alarm volume (used by the adhan): $v%');
   String get healthRaise => _t('رفعه', 'Raise');
+  String get updateTitle => _t('يوجد تحديث جديد للتطبيق', 'A new update is available');
+  String get updateBody => _t(
+      'نزل إصدار أحدث من «الدُّرَر الفريدة» فيه تحسينات وإصلاحات. اضغط «تحديث الآن» لتنزيله، ثم افتح الملف واضغط «تحديث» — بياناتك وإعداداتك تبقى كما هي.',
+      'A newer version is out with improvements and fixes. Tap “Update now”, open the file and tap “Update” — your data and settings stay.');
+  String get updateNow => _t('تحديث الآن', 'Update now');
   String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'

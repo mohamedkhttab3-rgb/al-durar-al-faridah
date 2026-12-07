@@ -40,6 +40,16 @@ class SystemSettings {
 
   static Future<void> raiseAlarmVolume() => _call('raiseAlarmVolume');
 
+  /// يفتح رابطاً في المتصفح (لتنزيل التحديث).
+  static Future<void> openUrl(String url) async {
+    if (!_android) return;
+    try {
+      await _ch.invokeMethod<Object?>('openUrl', {'url': url});
+    } catch (e) {
+      debugPrint('SystemSettings.openUrl: $e');
+    }
+  }
+
   static Future<String> manufacturer() async {
     if (!_android) return '';
     try {

@@ -147,7 +147,8 @@ class _SurahIndexScreenState extends State<SurahIndexScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverToBoxAdapter(child: _continueCard(repo, last)),
       ),
-      if (!kIsWeb && repo.mushafV2 != null)
+      // الخطوط مضمّنة في التطبيق: لا حاجة لبطاقة التحميل
+      if (!kIsWeb && repo.mushafV2 != null && !kUseQcfPageFonts)
         const SliverPadding(
           padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
           sliver: SliverToBoxAdapter(child: _MushafDownloadCard()),

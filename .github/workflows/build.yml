@@ -37,7 +37,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      # خطوط صفحات المصحف لا تُضمَّن في APK (تُنزَّل داخل التطبيق عند الحاجة وتُحفظ) — يقلّ الحجم ~130 ميجا
+      # خطوط صفحات مصحف المدينة (مطابقة للمطبوع) مضمّنة في التطبيق
+      - name: Mushaf page fonts (KFGQPC QCF V2)
+        run: bash tools/fetch_qcf_fonts.sh 2>&1 | tee -a build.log
 
       - name: Get packages
         run: flutter pub get 2>&1 | tee -a build.log
@@ -69,7 +71,7 @@ jobs:
 
       # كل هواتف أندرويد (ARM 32 و 64 بت)؛ بدون x86_64 الخاص بالمحاكيات، وبدون رموز التصحيح
       - name: Build APK (all Android phones)
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --split-debug-info=build/symbols 2>&1 | tee -a build.log
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --split-debug-info=build/symbols --build-number=${{ github.run_number }} --dart-define=DURAR_BUILD=${{ github.run_number }} 2>&1 | tee -a build.log
 
       - name: Rename APK
         run: |
@@ -168,6 +170,8 @@ jobs:
 
   web:
     name: Web (iPhone) + download page
+    # بعد نشر APK: ملف version.json يعلن التحديث للتطبيقات المثبّتة
+    needs: android
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -177,6 +181,9 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+
+      - name: Mushaf page fonts (KFGQPC QCF V2)
+        run: bash tools/fetch_qcf_fonts.sh 2>&1 | tee -a build.log
 
       - name: Get packages
         run: flutter pub get 2>&1 | tee -a build.log
@@ -193,6 +200,11 @@ jobs:
           cp -r build/web _site/app
           rm -rf _site/app/assets/assets/sounds   # أصوات الأذان لتطبيق أندرويد فقط
           touch _site/.nojekyll
+          # إعلان آخر إصدار (يقرؤه التطبيق ليُظهر «يوجد تحديث»)
+          cat > _site/version.json <<EOF
+          {"build": ${{ github.run_number }}, "page": "https://mohamedkhttab3-rgb.github.io/al-durar-al-faridah/", "apk": "https://github.com/mohamedkhttab3-rgb/al-durar-al-faridah/releases/latest/download/AlDurarAlFaridah.apk"}
+          EOF
+          cat _site/version.json
           du -sh _site
 
       - name: Publish to GitHub Pages (gh-pages branch)
