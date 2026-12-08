@@ -39,6 +39,10 @@ void main() {
     final data = parseExtras(File('assets/data/extras.json').readAsStringSync())!;
     expect(data.names.length, 99);
     expect(data.names.toSet().length, 99);
+    // معنى لكل اسم (من «شأن الدعاء» للخطابي)
+    expect(data.namesMeanings.length, 99);
+    expect(data.namesMeanings.every((m) => m.trim().length > 10), isTrue);
+    expect(data.namesMeaningsSource, contains('الخطابي'));
     expect(data.quranDuas.length, greaterThan(40));
     for (final q in data.quranDuas) {
       final s = surahs[q.surah - 1];

@@ -12,7 +12,8 @@
 الاستخدام:
   python3 tools/build_extras.py assets/data/quran.json assets/data/azkar.json tirmidhi.json assets/data/extras.json
 """
-import json, re, sys
+import json
+import os, re, sys
 
 TASH = re.compile('[ؐ-ًؚ-ٰٟۖ-ۭ]')
 
@@ -206,6 +207,11 @@ def main():
                   'source': f'سنن الترمذي، كتاب الدعوات، حديث 3507 (رقمه في مصدر البيانات: {hadith["idInBook"]})'},
         'hajj': hajj,
     }
+    # معاني الأسماء: من «شأن الدعاء» للخطابي (ت 388هـ) — انظر tools/names_meanings_khattabi.json
+    mk = json.load(open(os.path.join(os.path.dirname(__file__), 'names_meanings_khattabi.json'), encoding='utf-8'))
+    if len(mk['meanings']) != 99: fail('عدد المعاني لا يساوي 99')
+    out['names']['meanings'] = mk['meanings']
+    out['names']['meaningsSource'] = mk['source']
     json.dump(out, open(out_p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'تم: {len(q_duas)} دعاءً قرآنياً، {len(PROPHETIC_CHAPTERS)} باباً نبوياً، 99 اسماً، '
           f'{sum(len(s["steps"]) for s in hajj["sections"])} خطوة مناسك → {out_p}')

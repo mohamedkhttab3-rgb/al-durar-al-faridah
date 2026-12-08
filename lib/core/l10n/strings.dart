@@ -426,6 +426,13 @@ class S {
       'نزل إصدار أحدث من «الدُّرَر الفريدة» فيه تحسينات وإصلاحات. اضغط «تحديث الآن» لتنزيله، ثم افتح الملف واضغط «تحديث» — بياناتك وإعداداتك تبقى كما هي.',
       'A newer version is out with improvements and fixes. Tap “Update now”, open the file and tap “Update” — your data and settings stay.');
   String get updateNow => _t('تحديث الآن', 'Update now');
+  String get namesTapHint =>
+      _t('اضغط على الاسم لمعرفة معناه (أو قف عليه بالمؤشر / اضغط مطوّلاً للمحة سريعة)', 'Tap a name to see its meaning');
+  String get namesMeaningsLabel => _t('المعاني', 'Meanings');
+  String get namesMeaningsShortSource =>
+      _t('المصدر: «شأن الدعاء» للإمام الخطابي (ت 388هـ)', 'Source: Sha’n al-Du‘a’ by al-Khattabi (d. 388 AH)');
+  String get previous => _t('السابق', 'Previous');
+  String get next => _t('التالي', 'Next');
   String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'

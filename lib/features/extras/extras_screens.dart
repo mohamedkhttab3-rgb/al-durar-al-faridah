@@ -199,6 +199,19 @@ class NamesOfAllahScreen extends StatelessWidget {
                 ),
               ),
             ),
+            if (data.namesMeanings.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      const Icon(Icons.touch_app_rounded, size: 18, color: AppColors.gold),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(s.namesTapHint, style: theme.textTheme.bodySmall)),
+                    ],
+                  ),
+                ),
+              ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
               sliver: SliverGrid.builder(
@@ -209,40 +222,70 @@ class NamesOfAllahScreen extends StatelessWidget {
                   childAspectRatio: 1.15,
                 ),
                 itemCount: data.names.length,
-                itemBuilder: (context, i) => Container(
-                  decoration: cardDecoration(context),
-                  padding: const EdgeInsets.all(6),
-                  child: Stack(
-                    children: [
-                      PositionedDirectional(
-                        top: 0,
-                        start: 2,
-                        child: Text(s.n(i + 1), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.gold)),
-                      ),
-                      Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            data.names[i],
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(
-                              fontFamily: AppFonts.reading,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: theme.brightness == Brightness.dark ? AppColors.goldSoft : AppColors.emeraldDeep,
+                itemBuilder: (context, i) {
+                  final meaning = i < data.namesMeanings.length ? data.namesMeanings[i] : '';
+                  final card = Container(
+                    decoration: cardDecoration(context),
+                    padding: const EdgeInsets.all(6),
+                    child: Stack(
+                      children: [
+                        PositionedDirectional(
+                          top: 0,
+                          start: 2,
+                          child: Text(s.n(i + 1), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.gold)),
+                        ),
+                        Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              data.names[i],
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                fontFamily: AppFonts.reading,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                color: theme.brightness == Brightness.dark ? AppColors.goldSoft : AppColors.emeraldDeep,
+                              ),
                             ),
                           ),
                         ),
+                        if (meaning.isNotEmpty)
+                          PositionedDirectional(
+                            bottom: 0,
+                            end: 2,
+                            child: Icon(Icons.info_outline_rounded, size: 14, color: AppColors.gold.withAlpha(170)),
+                          ),
+                      ],
+                    ),
+                  );
+                  if (meaning.isEmpty) return card;
+                  // الوقوف بالمؤشر (الكمبيوتر) أو الضغط المطوّل: لمحة سريعة — الضغط: المعنى كاملاً
+                  return Tooltip(
+                    message: meaning,
+                    waitDuration: const Duration(milliseconds: 350),
+                    showDuration: const Duration(seconds: 6),
+                    textAlign: TextAlign.right,
+                    textStyle: const TextStyle(fontSize: 13.5, height: 1.6, color: Colors.white),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => _showNameMeaning(context, data, i),
+                        child: card,
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
               sliver: SliverToBoxAdapter(
-                child: Text('${s.sourceLabel}: ${data.namesSource}', style: theme.textTheme.bodySmall),
+                child: Text(
+                  '${s.sourceLabel}: ${data.namesSource}'
+                  '${data.namesMeaningsSource.isEmpty ? '' : '\n${s.namesMeaningsLabel}: ${data.namesMeaningsSource}'}',
+                  style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
+                ),
               ),
             ),
           ],
@@ -250,6 +293,78 @@ class NamesOfAllahScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// بطاقة معنى الاسم، مع التنقل للاسم السابق/التالي.
+Future<void> _showNameMeaning(BuildContext context, ExtrasData data, int start) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) {
+      var i = start;
+      return StatefulBuilder(
+        builder: (ctx, setState) {
+          final s = S.of(ctx);
+          final theme = Theme.of(ctx);
+          final n = data.names.length;
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.75),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(s.n(i + 1), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.gold)),
+                    Text(
+                      data.names[i],
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: AppFonts.reading,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        color: theme.brightness == Brightness.dark ? AppColors.goldSoft : AppColors.emeraldDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      data.namesMeanings[i],
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(fontSize: 16.5, height: 1.9),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(s.namesMeaningsShortSource, style: theme.textTheme.bodySmall),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: i > 0 ? () => setState(() => i--) : null,
+                            icon: const Icon(Icons.arrow_forward_rounded),
+                            label: Text(s.previous),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: i < n - 1 ? () => setState(() => i++) : null,
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            label: Text(s.next),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 // ───────────────────────── مناسك الحج والعمرة ─────────────────────────

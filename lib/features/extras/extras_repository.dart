@@ -38,6 +38,8 @@ class ExtrasData {
     required this.names,
     required this.namesNote,
     required this.namesSource,
+    required this.namesMeanings,
+    required this.namesMeaningsSource,
     required this.hajjIntro,
     required this.hajjReferences,
     required this.hajj,
@@ -48,6 +50,10 @@ class ExtrasData {
   final List<String> names;
   final String namesNote;
   final String namesSource;
+
+  /// معنى كل اسم (بالترتيب نفسه) من «شأن الدعاء» للخطابي.
+  final List<String> namesMeanings;
+  final String namesMeaningsSource;
   final String hajjIntro;
   final List<String> hajjReferences;
   final List<HajjSection> hajj;
@@ -67,6 +73,8 @@ ExtrasData? parseExtras(String raw) {
     names: [for (final n in (names['list'] as List? ?? const [])) n.toString()],
     namesNote: asString(names['note']),
     namesSource: asString(names['source']),
+    namesMeanings: [for (final m in (names['meanings'] as List? ?? const [])) m.toString()],
+    namesMeaningsSource: asString(names['meaningsSource']),
     hajjIntro: asString(hajj['intro']),
     hajjReferences: [for (final r in (hajj['references'] as List? ?? const [])) r.toString()],
     hajj: [
