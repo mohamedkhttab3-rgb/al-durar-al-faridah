@@ -317,6 +317,7 @@ Future<void> _showNameMeaning(BuildContext context, ExtrasData data, int start) 
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(s.n(i + 1), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.gold)),
+                    const SizedBox(height: 14),
                     Text(
                       data.names[i],
                       textAlign: TextAlign.center,
@@ -342,7 +343,7 @@ Future<void> _showNameMeaning(BuildContext context, ExtrasData data, int start) 
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: i > 0 ? () => setState(() => i--) : null,
-                            icon: const Icon(Icons.arrow_forward_rounded),
+                            icon: const Icon(Icons.arrow_back_rounded), // يُعكس تلقائياً في العربية
                             label: Text(s.previous),
                           ),
                         ),
@@ -350,7 +351,7 @@ Future<void> _showNameMeaning(BuildContext context, ExtrasData data, int start) 
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: i < n - 1 ? () => setState(() => i++) : null,
-                            icon: const Icon(Icons.arrow_back_rounded),
+                            icon: const Icon(Icons.arrow_forward_rounded),
                             label: Text(s.next),
                           ),
                         ),
