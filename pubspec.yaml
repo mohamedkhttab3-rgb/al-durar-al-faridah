@@ -68,7 +68,6 @@ flutter:
 
   assets:
     - assets/data/
-    - assets/sounds/
     - assets/fonts/qcf2/
     # الصور المستخدمة داخل التطبيق فقط (بقية صور assets/images لأدوات توليد الأيقونة والشاشة الأصلية)
     - assets/images/brand_art.png

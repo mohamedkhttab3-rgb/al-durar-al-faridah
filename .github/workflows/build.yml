@@ -198,7 +198,6 @@ jobs:
           mkdir -p _site
           cp -r site/. _site/
           cp -r build/web _site/app
-          rm -rf _site/app/assets/assets/sounds   # أصوات الأذان لتطبيق أندرويد فقط
           touch _site/.nojekyll
           # إعلان آخر إصدار (يقرؤه التطبيق ليُظهر «يوجد تحديث»)
           cat > _site/version.json <<EOF

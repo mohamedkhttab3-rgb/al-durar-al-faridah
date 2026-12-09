@@ -236,7 +236,7 @@ class S {
       _t('أثناء قراءة المصحف والأذكار', 'While reading the Quran and azkar');
   String get notifications => _t('التنبيهات', 'Notifications');
   String get morningEveningReminders =>
-      _t('تذكير أذكار الصباح والمساء', 'Morning & evening reminders');
+      _t('تذكير أذكار الصباح والمساء والذكر على مدار اليوم', 'Azkar & periodic dhikr reminders');
   String get aboutApp => _t('عن تطبيق الدرر الفريدة', 'About Al-Durar Al-Faridah');
   String get sourcesAndPrivacy => _t('المصادر الشرعية وسياسة الخصوصية', 'Sources and privacy policy');
 
@@ -433,6 +433,16 @@ class S {
       _t('المصدر: «شأن الدعاء» للإمام الخطابي (ت 388هـ)', 'Source: Sha’n al-Du‘a’ by al-Khattabi (d. 388 AH)');
   String get previous => _t('السابق', 'Previous');
   String get next => _t('التالي', 'Next');
+  String get dhikrNotifTitle => _t('ذكر الله 🤍', 'Remember Allah 🤍');
+  String get dhikrChannel => _t('الذكر الدوري', 'Periodic dhikr');
+  String get dhikrChannelDesc => _t('تذكير بذكر الله على فترات خلال اليوم', 'Dhikr reminders through the day');
+  String get dhikrSetting => _t('تذكير بالذكر على مدار اليوم', 'Dhikr reminders through the day');
+  String get dhikrSettingDesc => _t(
+      'تسبيح وتهليل واستغفار وصلاة على النبي ﷺ، تتناوب على فترات منتظمة.',
+      'Tasbih, tahlil, istighfar and salawat, rotating at regular intervals.');
+  String dhikrEvery(int m) => m == 60 ? _t('كل ساعة', 'Every hour') : _t('كل $m دقيقة', 'Every $m min');
+  String get dhikrFromLabel => _t('من الساعة', 'From');
+  String get dhikrToLabel => _t('إلى الساعة', 'To');
   String get qiblaStart => _t('تشغيل البوصلة', 'Start the compass');
   String get qiblaTips => _t(
       '• ضع الهاتف مستوياً بعيداً عن المعادن والأجهزة الكهربائية.\n'

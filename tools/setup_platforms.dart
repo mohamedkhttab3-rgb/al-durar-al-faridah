@@ -385,9 +385,10 @@ void _patchAndroidSigning() {
   stdout.writeln('✓ توقيع ثابت لنسخ أندرويد (upload.p12)');
 }
 
-/// ينسخ أصوات الأذان والإقامة من assets/sounds إلى مورد أندرويد res/raw لتكون أصوات الإشعارات.
+/// ينسخ أصوات الأذان والإقامة والذكر من sounds/ إلى مورد أندرويد res/raw لتكون أصوات الإشعارات.
+/// (ليست ضمن أصول Flutter حتى لا تتكرر في التطبيق مرتين.)
 void _copyAdhanSound() {
-  final srcDir = Directory('assets/sounds');
+  final srcDir = Directory('sounds');
   if (!srcDir.existsSync()) return;
   final dir = Directory('android/app/src/main/res/raw')..createSync(recursive: true);
   final valid = RegExp(r'^[a-z][a-z0-9_]*\.mp3$'); // أسماء موارد أندرويد
@@ -403,7 +404,7 @@ void _copyAdhanSound() {
       '<?xml version="1.0" encoding="utf-8"?>\n'
       '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*" />\n');
   stdout.writeln(copied == 0
-      ? '• لا توجد ملفات أذان في assets/sounds — سيستعمل الأذان صوت النظام'
+      ? '• لا توجد ملفات أذان في sounds/ — سيستعمل الأذان صوت النظام'
       : '✓ أصوات الأذان والإقامة: $copied ملف → res/raw');
 }
 

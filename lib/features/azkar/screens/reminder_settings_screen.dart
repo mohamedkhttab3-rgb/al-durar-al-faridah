@@ -95,6 +95,8 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
             onToggle: (v) => _setEnabled(morning: false, value: v),
             onPickTime: () => _pickTime(morning: false),
           ),
+          const SizedBox(height: 12),
+          const _DhikrCard(),
           const SizedBox(height: 16),
           Text(
             s.reminderInfo,
@@ -146,6 +148,98 @@ class _ReminderCard extends StatelessWidget {
             trailing: Text(time, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             onTap: onPickTime,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// الذكر الدوري: كل ربع/نصف ساعة/ساعة بين وقتين.
+class _DhikrCard extends StatefulWidget {
+  const _DhikrCard();
+
+  @override
+  State<_DhikrCard> createState() => _DhikrCardState();
+}
+
+class _DhikrCardState extends State<_DhikrCard> {
+  final _service = NotificationService.instance;
+
+  String _fmt(int m) => MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: m ~/ 60, minute: m % 60));
+
+  Future<void> _pick({required bool from}) async {
+    final cur = from ? _service.dhikrFrom : _service.dhikrTo;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: cur ~/ 60, minute: cur % 60));
+    if (t == null) return;
+    final m = t.hour * 60 + t.minute;
+    await (from ? _service.saveDhikr(from: m) : _service.saveDhikr(to: m));
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final on = _service.dhikrOn;
+    return Container(
+      decoration: cardDecoration(context),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            secondary: const Icon(Icons.favorite_rounded, color: AppColors.gold),
+            title: Text(s.dhikrSetting, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(s.dhikrSettingDesc),
+            value: on,
+            onChanged: (v) async {
+              if (v && !await _service.requestPermission()) {
+                if (context.mounted) showSnack(context, s.permissionDenied);
+                return;
+              }
+              await _service.saveDhikr(on: v);
+              if (mounted) setState(() {});
+            },
+          ),
+          if (on) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(
+                spacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final m in const [15, 30, 60])
+                    ChoiceChip(
+                      label: Text(s.dhikrEvery(m)),
+                      selected: _service.dhikrInterval == m,
+                      onSelected: (_) async {
+                        await _service.saveDhikr(interval: m);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () => _pick(from: true),
+                    icon: const Icon(Icons.wb_sunny_outlined, size: 18),
+                    label: Text('${s.dhikrFromLabel} ${_fmt(_service.dhikrFrom)}'),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () => _pick(from: false),
+                    icon: const Icon(Icons.bedtime_outlined, size: 18),
+                    label: Text('${s.dhikrToLabel} ${_fmt(_service.dhikrTo)}'),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

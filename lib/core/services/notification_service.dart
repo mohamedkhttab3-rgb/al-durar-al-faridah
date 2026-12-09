@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -65,7 +64,7 @@ class NotificationService {
   /// بداية معرّفات إشعارات الأذان (2000 فما فوق).
   static const _adhanIdStart = 2000;
 
-  /// أذان باقي الصلوات (الظهر، العصر، المغرب، العشاء). المفتاح = اسم الملف في assets/sounds
+  /// أذان باقي الصلوات (الظهر، العصر، المغرب، العشاء). المفتاح = اسم الملف في sounds/
   /// وهو أيضاً اسم مورد أندرويد في res/raw (حروف إنجليزية صغيرة وأرقام وشرطة سفلية فقط).
   static const muezzins = [
     'adhan_makkah',
@@ -96,8 +95,22 @@ class NotificationService {
   /// صوت الإقامة.
   static const iqamaSound = 'iqama';
 
+  /// أذكار التذكير الدوري (كل ربع/نصف ساعة/ساعة) — نصوص صحيحة مشهورة.
+  static const dhikrTexts = [
+    'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ',
+    'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+    'سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ',
+    'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',
+    'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+    'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+  ];
+
+  /// تسجيل صوتي لكل ذكر بالترتيب نفسه (ملف sounds/dhikr_N.mp3) — يُضاف عند توفر التسجيلات.
+  /// الذكر الذي ليس له تسجيل يُنبَّه بصوت الإشعار العادي.
+  static const dhikrSounds = <String>[];
+
   /// كل الأصوات (لنسخها وفحص وجودها).
-  static const allSounds = [...muezzins, ...fajrMuezzins, iqamaSound];
+  static const allSounds = [...muezzins, ...fajrMuezzins, iqamaSound, ...dhikrSounds];
 
   /// بداية ونهاية معرّفات تنبيهات الصلاة (أذان 2000+، إقامة 3000+، أذكار 4000+).
   static const _prayerIdEnd = 5000;
@@ -165,20 +178,16 @@ class NotificationService {
       if (Platform.isAndroid) {
         // صوت الأذان المخصص مدعوم على أندرويد فقط
         try {
-          final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-          final files = manifest.listAssets().where((a) => a.startsWith('assets/sounds/') && a.endsWith('.mp3')).toList()
-            ..sort();
-          for (final m in allSounds) {
-            if (files.contains('assets/sounds/$m.mp3')) bundledMuezzins.add(m);
-          }
+          // الأصوات تُنسخ إلى res/raw عند البناء (من مجلد sounds/؛ اختبار sounds_test يضمن وجود كل ملف)
+          bundledMuezzins.addAll(allSounds);
           // أندرويد يحفظ صوت القناة برقم المورد، وأرقام res/raw تتغير إذا أُضيفت ملفات أو حُذفت؛
           // لذلك يتغير معرّف القنوات مع مجموعة الأصوات، وتُحذف القنوات القديمة.
-          _soundSet = _hash(files.join('|'));
+          _soundSet = _hash(([...allSounds]..sort()).join('|'));
           final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
           for (final ch in await android?.getNotificationChannels() ?? const <AndroidNotificationChannel>[]) {
             final id = ch.id;
-            final ours = id.startsWith('adhan_') || id.startsWith('fajr_') || id.startsWith('iqama');
-            final isDefault = id == 'adhan_default_v1' || id == 'iqama_default_v1';
+            final ours = id.startsWith('adhan_') || id.startsWith('fajr_') || id.startsWith('iqama') || id.startsWith('dhikr_');
+            final isDefault = id == 'adhan_default_v1' || id == 'iqama_default_v1' || id == 'dhikr_default_v1';
             if (ours && !isDefault && !id.endsWith('_$_soundSet')) {
               await android?.deleteNotificationChannel(id);
             }
@@ -241,6 +250,69 @@ class NotificationService {
     final t = S.forCode(Storage.getString(StorageKeys.languageCode) ?? 'ar');
     await _apply(_morningId, morning, t.notifMorningTitle, t.notifMorningBody, t, 'azkar:morning');
     await _apply(_eveningId, evening, t.notifEveningTitle, t.notifEveningBody, t, 'azkar:evening');
+    await applyDhikrReminders();
+  }
+
+  // ───────────── الذكر الدوري (كل ربع/نصف ساعة/ساعة) ─────────────
+
+  static const _dhikrIdStart = 5000; // حتى 5095 (96 موعداً يومياً كحد أقصى)
+
+  bool get dhikrOn => Storage.getBool(StorageKeys.dhikrOn, true); // مفعّل افتراضياً
+  int get dhikrInterval => Storage.getInt(StorageKeys.dhikrInterval, 30);
+  int get dhikrFrom => Storage.getInt(StorageKeys.dhikrFrom, 7 * 60);
+  int get dhikrTo => Storage.getInt(StorageKeys.dhikrTo, 22 * 60);
+
+  Future<void> saveDhikr({bool? on, int? interval, int? from, int? to}) async {
+    if (on != null) await Storage.put(StorageKeys.dhikrOn, on);
+    if (interval != null) await Storage.put(StorageKeys.dhikrInterval, interval);
+    if (from != null) await Storage.put(StorageKeys.dhikrFrom, from);
+    if (to != null) await Storage.put(StorageKeys.dhikrTo, to);
+    await applyDhikrReminders();
+  }
+
+  /// مواعيد يومية متكررة (كل يوم في الوقت نفسه) من [dhikrFrom] إلى [dhikrTo] كل [dhikrInterval] دقيقة،
+  /// تتناوب فيها الأذكار. تعمل دون فتح التطبيق.
+  Future<void> applyDhikrReminders() async {
+    if (!_ready) return;
+    for (var i = 0; i < 96; i++) {
+      await _plugin.cancel(_dhikrIdStart + i);
+    }
+    if (!dhikrOn) return;
+    final t = S.forCode(Storage.getString(StorageKeys.languageCode) ?? 'ar');
+    final step = dhikrInterval.clamp(15, 180).toInt();
+    final now = tz.TZDateTime.now(tz.local);
+    var slot = 0;
+    for (var m = dhikrFrom; m <= dhikrTo && slot < 96; m += step, slot++) {
+      final k = slot % dhikrTexts.length;
+      final sound = k < dhikrSounds.length ? dhikrSounds[k] : null;
+      var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, m ~/ 60, m % 60);
+      if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
+      try {
+        await _plugin.zonedSchedule(
+          _dhikrIdStart + slot,
+          t.dhikrNotifTitle,
+          dhikrTexts[k],
+          at,
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              sound != null ? '${sound}_$_soundSet' : 'dhikr_default_v1',
+              t.dhikrChannel,
+              channelDescription: t.dhikrChannelDesc,
+              importance: Importance.high,
+              priority: Priority.high,
+              sound: sound != null ? RawResourceAndroidNotificationSound(sound) : null,
+              styleInformation: BigTextStyleInformation(dhikrTexts[k]),
+            ),
+            iOS: const DarwinNotificationDetails(),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: DateTimeComponents.time, // يتكرر يومياً
+        );
+      } catch (e) {
+        debugPrint('dhikr $slot: $e');
+      }
+    }
   }
 
   Future<void> _apply(int id, ReminderSetting s, String title, String body, S t, String payload) async {
