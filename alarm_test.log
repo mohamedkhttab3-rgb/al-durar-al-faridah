@@ -1,0 +1,50 @@
+granted POST_NOTIFICATIONS
+00:00 +0: loading /home/runner/work/al-durar-al-faridah/al-durar-al-faridah/integration_test/adhan_alarm_test.dart
+Running Gradle task 'assembleDebug'...                          granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+Checking the license for package Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Build-Tools 33.0.1 accepted.
+Preparing "Install Android SDK Build-Tools 33.0.1 v.33.0.1".
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" ready.
+Installing Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/build-tools/33.0.1
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" complete.
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" finished.
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+Running Gradle task 'assembleDebug'...                            188.1s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          767ms
+00:00 +0: (setUpAll)
+00:00 +0: sounds are bundled and exact alarms are allowed
+ALARM-TEST bundled=20 notificationsEnabled=true exact=true
+00:00 +1: enabling the adhan schedules a month of alerts
+ALARM-TEST pending adhan=149 iqama=33 azkar=34 total=248
+ALARM-TEST status {at: 1796794913845, ok: 217, failed: 0, exact: true, next: 1796805960000, nextTitle: حان الآن وقت صلاة الظهر}
+00:06 +2: adhan and iqama fire on time
+ALARM-TEST adhan due=2026-12-09 05:42:35.572145 shown=2026-12-09 05:42:35.289702 delay=-282ms | iqama due=2026-12-09 05:42:55.572145 shown=2026-12-09 05:42:55.369623 delay=-202ms | channel=fajr_makkah_ske4p8c playSound=true importance=Importance.max
+01:06 +3: (tearDownAll)
+01:06 +3: All tests passed!
+--- dumpsys alarm (our package) ---
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s234ms rtc=2026-12-09 05:41:57.587]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s227ms rtc=2026-12-09 05:41:57.594]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s223ms rtc=2026-12-09 05:41:57.598]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s219ms rtc=2026-12-09 05:41:57.602]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s215ms rtc=2026-12-09 05:41:57.606]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s210ms rtc=2026-12-09 05:41:57.611]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s205ms rtc=2026-12-09 05:41:57.616]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s201ms rtc=2026-12-09 05:41:57.620]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s197ms rtc=2026-12-09 05:41:57.624]
+      [tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver reason=alarm_cancelled elapsed=-58s193ms rtc=2026-12-09 05:41:57.628]
+  
+  Top Alarms:
+    +13s852ms running, 1 wakeups, 1 alarms: u0a58:com.android.providers.calendar
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+result: success
