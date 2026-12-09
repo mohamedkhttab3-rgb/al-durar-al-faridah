@@ -1,0 +1,222 @@
+granted POST_NOTIFICATIONS
+00:00 +0: loading /home/runner/work/al-durar-al-faridah/al-durar-al-faridah/integration_test/adhan_alarm_test.dart
+Running Gradle task 'assembleDebug'...                          granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+Checking the license for package Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Build-Tools 33.0.1 accepted.
+Preparing "Install Android SDK Build-Tools 33.0.1 v.33.0.1".
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" ready.
+Installing Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/build-tools/33.0.1
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" complete.
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" finished.
+Checking the license for package Android SDK Platform 31 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Platform 31 accepted.
+Preparing "Install Android SDK Platform 31 (revision 1)".
+"Install Android SDK Platform 31 (revision 1)" ready.
+Installing Android SDK Platform 31 in /usr/local/lib/android/sdk/platforms/android-31
+"Install Android SDK Platform 31 (revision 1)" complete.
+"Install Android SDK Platform 31 (revision 1)" finished.
+granted POST_NOTIFICATIONS
+Caught exception: Already watching path: /opt/hostedtoolcache/flutter/stable-3.24.5-x64/flutter/packages/flutter_tools/gradle
+granted POST_NOTIFICATIONS
+Running Gradle task 'assembleDebug'...                            173.9s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          699ms
+00:00 +0: (setUpAll)
+NotificationService.init: PlatformException(error, Missing type parameter., null, java.lang.RuntimeException: Missing type parameter.
+	at com.google.gson.reflect.TypeToken.getSuperclassTypeParameter(TypeToken.java:84)
+	at com.google.gson.reflect.TypeToken.<init>(TypeToken.java:62)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin$1.<init>(FlutterLocalNotificationsPlugin.java:508)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(FlutterLocalNotificationsPlugin.java:508)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.removeNotificationFromCache(FlutterLocalNotificationsPlugin.java:525)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancelNotification(FlutterLocalNotificationsPlugin.java:1780)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancel(FlutterLocalNotificationsPlugin.java:1589)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.onMethodCall(FlutterLocalNotificationsPlugin.java:1485)
+	at io.flutter.plugin.common.MethodChannel$IncomingMethodCallHandler.onMessage(MethodChannel.java:267)
+	at io.flutter.embedding.engine.dart.DartMessenger.invokeHandler(DartMessenger.java:292)
+	at io.flutter.embedding.engine.dart.DartMessenger.lambda$dispatchMessageToQueue$0(DartMessenger.java:319)
+	at io.flutter.embedding.engine.dart.DartMessenger.$r8$lambda$2j2MERcK825A5j1fv5sZ7xB2Iuo(DartMessenger.java:0)
+	at io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+	at android.os.Handler.handleCallback(Handler.java:958)
+	at android.os.Handler.dispatchMessage(Handler.java:99)
+	at android.os.Looper.loopOnce(Looper.java:205)
+	at android.os.Looper.loop(Looper.java:294)
+	at android.app.ActivityThread.main(ActivityThread.java:8177)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+)
+00:00 +0: sounds are bundled and exact alarms are allowed
+ALARM-TEST bundled=20 notificationsEnabled=true exact=true
+00:00 +1: enabling the adhan schedules a month of alerts
+PrayerController.rescheduleAdhan: PlatformException(error, Missing type parameter., null, java.lang.RuntimeException: Missing type parameter.
+	at com.google.gson.reflect.TypeToken.getSuperclassTypeParameter(TypeToken.java:84)
+	at com.google.gson.reflect.TypeToken.<init>(TypeToken.java:62)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin$1.<init>(FlutterLocalNotificationsPlugin.java:508)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(FlutterLocalNotificationsPlugin.java:508)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.removeNotificationFromCache(FlutterLocalNotificationsPlugin.java:525)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancelNotification(FlutterLocalNotificationsPlugin.java:1780)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancel(FlutterLocalNotificationsPlugin.java:1589)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.onMethodCall(FlutterLocalNotificationsPlugin.java:1485)
+	at io.flutter.plugin.common.MethodChannel$IncomingMethodCallHandler.onMessage(MethodChannel.java:267)
+	at io.flutter.embedding.engine.dart.DartMessenger.invokeHandler(DartMessenger.java:292)
+	at io.flutter.embedding.engine.dart.DartMessenger.lambda$dispatchMessageToQueue$0(DartMessenger.java:319)
+	at io.flutter.embedding.engine.dart.DartMessenger.$r8$lambda$2j2MERcK825A5j1fv5sZ7xB2Iuo(DartMessenger.java:0)
+	at io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+	at android.os.Handler.handleCallback(Handler.java:958)
+	at android.os.Handler.dispatchMessage(Handler.java:99)
+	at android.os.Looper.loopOnce(Looper.java:205)
+	at android.os.Looper.loop(Looper.java:294)
+	at android.app.ActivityThread.main(ActivityThread.java:8177)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+)
+PrayerController.rescheduleAdhan: PlatformException(error, Missing type parameter., null, java.lang.RuntimeException: Missing type parameter.
+	at com.google.gson.reflect.TypeToken.getSuperclassTypeParameter(TypeToken.java:84)
+	at com.google.gson.reflect.TypeToken.<init>(TypeToken.java:62)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin$1.<init>(FlutterLocalNotificationsPlugin.java:508)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(FlutterLocalNotificationsPlugin.java:508)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.removeNotificationFromCache(FlutterLocalNotificationsPlugin.java:525)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancelNotification(FlutterLocalNotificationsPlugin.java:1780)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancel(FlutterLocalNotificationsPlugin.java:1589)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.onMethodCall(FlutterLocalNotificationsPlugin.java:1485)
+	at io.flutter.plugin.common.MethodChannel$IncomingMethodCallHandler.onMessage(MethodChannel.java:267)
+	at io.flutter.embedding.engine.dart.DartMessenger.invokeHandler(DartMessenger.java:292)
+	at io.flutter.embedding.engine.dart.DartMessenger.lambda$dispatchMessageToQueue$0(DartMessenger.java:319)
+	at io.flutter.embedding.engine.dart.DartMessenger.$r8$lambda$2j2MERcK825A5j1fv5sZ7xB2Iuo(DartMessenger.java:0)
+	at io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+	at android.os.Handler.handleCallback(Handler.java:958)
+	at android.os.Handler.dispatchMessage(Handler.java:99)
+	at android.os.Looper.loopOnce(Looper.java:205)
+	at android.os.Looper.loop(Looper.java:294)
+	at android.app.ActivityThread.main(ActivityThread.java:8177)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+)
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following PlatformException was thrown running a test:
+PlatformException(error, Missing type parameter., null, java.lang.RuntimeException: Missing type
+parameter.
+	at com.google.gson.reflect.TypeToken.getSuperclassTypeParameter(TypeToken.java:84)
+	at com.google.gson.reflect.TypeToken.<init>(TypeToken.java:62)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin$1.<init>(FlutterLocalNotificationsPlugin.java:508)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(FlutterLocalNotificationsPlugin.java:508)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.pendingNotificationRequests(FlutterLocalNotificationsPlugin.java:1534)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.onMethodCall(FlutterLocalNotificationsPlugin.java:1491)
+	at
+io.flutter.plugin.common.MethodChannel$IncomingMethodCallHandler.onMessage(MethodChannel.java:267)
+	at io.flutter.embedding.engine.dart.DartMessenger.invokeHandler(DartMessenger.java:292)
+	at
+io.flutter.embedding.engine.dart.DartMessenger.lambda$dispatchMessageToQueue$0(DartMessenger.java:319)
+	at
+io.flutter.embedding.engine.dart.DartMessenger.$r8$lambda$2j2MERcK825A5j1fv5sZ7xB2Iuo(DartMessenger.java:0)
+	at
+io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+	at android.os.Handler.handleCallback(Handler.java:958)
+	at android.os.Handler.dispatchMessage(Handler.java:99)
+	at android.os.Looper.loopOnce(Looper.java:205)
+	at android.os.Looper.loop(Looper.java:294)
+	at android.app.ActivityThread.main(ActivityThread.java:8177)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+)
+
+When the exception was thrown, this was the stack:
+#0      StandardMethodCodec.decodeEnvelope (package:flutter/src/services/message_codecs.dart:648:7)
+#1      MethodChannel._invokeMethod (package:flutter/src/services/platform_channel.dart:334:18)
+<asynchronous suspension>
+#2      MethodChannel.invokeListMethod (package:flutter/src/services/platform_channel.dart:520:35)
+<asynchronous suspension>
+#3      MethodChannelFlutterLocalNotificationsPlugin.pendingNotificationRequests (package:flutter_local_notifications/src/platform_flutter_local_notifications.dart:78:9)
+<asynchronous suspension>
+#4      main.<anonymous closure> (file:///home/runner/work/al-durar-al-faridah/al-durar-al-faridah/integration_test/adhan_alarm_test.dart:43:21)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:189:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1032:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  enabling the adhan schedules a month of alerts
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:00 +1 -1: enabling the adhan schedules a month of alerts [E]
+  Test failed. See exception logs above.
+  The test description was: enabling the adhan schedules a month of alerts
+  
+00:00 +1 -1: adhan and iqama fire on time
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following PlatformException was thrown running a test:
+PlatformException(error, Missing type parameter., null, java.lang.RuntimeException: Missing type
+parameter.
+	at com.google.gson.reflect.TypeToken.getSuperclassTypeParameter(TypeToken.java:84)
+	at com.google.gson.reflect.TypeToken.<init>(TypeToken.java:62)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin$1.<init>(FlutterLocalNotificationsPlugin.java:508)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(FlutterLocalNotificationsPlugin.java:508)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.removeNotificationFromCache(FlutterLocalNotificationsPlugin.java:525)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancelNotification(FlutterLocalNotificationsPlugin.java:1780)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.cancel(FlutterLocalNotificationsPlugin.java:1589)
+	at
+com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.onMethodCall(FlutterLocalNotificationsPlugin.java:1485)
+	at
+io.flutter.plugin.common.MethodChannel$IncomingMethodCallHandler.onMessage(MethodChannel.java:267)
+	at io.flutter.embedding.engine.dart.DartMessenger.invokeHandler(DartMessenger.java:292)
+	at
+io.flutter.embedding.engine.dart.DartMessenger.lambda$dispatchMessageToQueue$0(DartMessenger.java:319)
+	at
+io.flutter.embedding.engine.dart.DartMessenger.$r8$lambda$2j2MERcK825A5j1fv5sZ7xB2Iuo(DartMessenger.java:0)
+	at
+io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+	at android.os.Handler.handleCallback(Handler.java:958)
+	at android.os.Handler.dispatchMessage(Handler.java:99)
+	at android.os.Looper.loopOnce(Looper.java:205)
+	at android.os.Looper.loop(Looper.java:294)
+	at android.app.ActivityThread.main(ActivityThread.java:8177)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+)
+
+When the exception was thrown, this was the stack:
+#0      StandardMethodCodec.decodeEnvelope (package:flutter/src/services/message_codecs.dart:648:7)
+#1      MethodChannel._invokeMethod (package:flutter/src/services/platform_channel.dart:334:18)
+<asynchronous suspension>
+#2      FlutterLocalNotificationsPlugin.cancel (package:flutter_local_notifications/src/flutter_local_notifications_plugin.dart:277:7)
+<asynchronous suspension>
+#3      NotificationService._cancelPrayerAlerts (package:al_durar_al_faridah/core/services/notification_service.dart:413:30)
+<asynchronous suspension>
+#4      NotificationService.scheduleAdhan (package:al_durar_al_faridah/core/services/notification_service.dart:421:5)
+<asynchronous suspension>
+#5      main.<anonymous closure> (file:///home/runner/work/al-durar-al-faridah/al-durar-al-faridah/integration_test/adhan_alarm_test.dart:65:5)
+00:00 +1 -2: adhan and iqama fire on time [E]
+  Test failed. See exception logs above.
+  The test description was: adhan and iqama fire on time
+  
+00:00 +1 -2: (tearDownAll)
+00:01 +1 -2: Some tests failed.
+--- dumpsys alarm (our package) ---
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+result: success
