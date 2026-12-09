@@ -1,0 +1,87 @@
+granted POST_NOTIFICATIONS
+00:00 +0: loading /home/runner/work/al-durar-al-faridah/al-durar-al-faridah/integration_test/adhan_alarm_test.dart
+Running Gradle task 'assembleDebug'...                          granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+Checking the license for package Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Build-Tools 33.0.1 accepted.
+Preparing "Install Android SDK Build-Tools 33.0.1 v.33.0.1".
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" ready.
+Installing Android SDK Build-Tools 33.0.1 in /usr/local/lib/android/sdk/build-tools/33.0.1
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" complete.
+"Install Android SDK Build-Tools 33.0.1 v.33.0.1" finished.
+Checking the license for package Android SDK Platform 31 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Platform 31 accepted.
+Preparing "Install Android SDK Platform 31 (revision 1)".
+"Install Android SDK Platform 31 (revision 1)" ready.
+Installing Android SDK Platform 31 in /usr/local/lib/android/sdk/platforms/android-31
+"Install Android SDK Platform 31 (revision 1)" complete.
+"Install Android SDK Platform 31 (revision 1)" finished.
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+Caught exception: Already watching path: /opt/hostedtoolcache/flutter/stable-3.24.5-x64/flutter/packages/flutter_tools/gradle
+granted POST_NOTIFICATIONS
+Running Gradle task 'assembleDebug'...                            250.5s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          881ms
+00:00 +0: (setUpAll)
+00:01 +0: sounds are bundled and exact alarms are allowed
+ALARM-TEST bundled=20 notificationsEnabled=true exact=true
+00:01 +1: enabling the adhan schedules a month of alerts
+granted POST_NOTIFICATIONS
+ALARM-TEST pending adhan=149 iqama=33 azkar=34 total=248
+ALARM-TEST status {at: 1796794992426, ok: 217, failed: 0, exact: true, next: 1796805960000, nextTitle: حان الآن وقت صلاة الظهر}
+00:23 +2: adhan and iqama fire on time
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+ALARM-TEST adhan due=2026-12-09 05:43:57.667048 shown=2026-12-09 05:43:57.299357 delay=-367ms | iqama due=2026-12-09 05:44:17.667048 shown=2026-12-09 05:44:17.401666 delay=-265ms | channel=fajr_makkah_ske4p8c playSound=true importance=Importance.max
+01:23 +3: (tearDownAll)
+01:24 +3: All tests passed!
+--- dumpsys alarm (our package) ---
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+29d10h35m41s778ms app_standby=-1m0s636ms device_idle=-- battery_saver=-1m0s636ms tare=-1m0s636ms
+      #2: Reason=alarm_cancelled elapsed=-53s142ms rtc=2026-12-09 05:43:25.080
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+29d10h5m41s779ms app_standby=-1m0s671ms device_idle=-- battery_saver=-- tare=-1m0s671ms
+      #3: Reason=alarm_cancelled elapsed=-53s164ms rtc=2026-12-09 05:43:25.058
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+29d8h35m41s779ms app_standby=-1m0s705ms device_idle=-- battery_saver=-- tare=-1m0s705ms
+      #4: Reason=alarm_cancelled elapsed=-53s206ms rtc=2026-12-09 05:43:25.015
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+29d6h15m41s778ms app_standby=-1m0s742ms device_idle=-- battery_saver=-- tare=-1m0s742ms
+      #5: Reason=alarm_cancelled elapsed=-53s227ms rtc=2026-12-09 05:43:24.995
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+29d3h14m41s779ms app_standby=-1m0s797ms device_idle=-- battery_saver=-- tare=-1m0s797ms
+      #6: Reason=alarm_cancelled elapsed=-53s244ms rtc=2026-12-09 05:43:24.977
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+28d20h31m41s778ms app_standby=-1m0s832ms device_idle=-- battery_saver=-- tare=-1m0s832ms
+      #7: Reason=alarm_cancelled elapsed=-53s267ms rtc=2026-12-09 05:43:24.954
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+28d10h4m41s779ms app_standby=-1m0s865ms device_idle=-- battery_saver=-- tare=-1m0s865ms
+      #8: Reason=alarm_cancelled elapsed=-53s288ms rtc=2026-12-09 05:43:24.933
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+28d8h34m41s778ms app_standby=-1m0s917ms device_idle=-- battery_saver=-- tare=-1m0s917ms
+      #9: Reason=alarm_cancelled elapsed=-53s307ms rtc=2026-12-09 05:43:24.915
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+28d6h14m41s779ms app_standby=-1m0s951ms device_idle=-- battery_saver=-- tare=-1m0s951ms
+      #10: Reason=alarm_cancelled elapsed=-53s326ms rtc=2026-12-09 05:43:24.895
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.aldurar.al_durar_al_faridah/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver 
+          policyWhenElapsed: requester=+28d3h14m41s778ms app_standby=-1m0s985ms device_idle=-- battery_saver=-- tare=-1m0s985ms
+  
+  Top Alarms:
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+granted POST_NOTIFICATIONS
+result: success
