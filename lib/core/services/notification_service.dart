@@ -36,7 +36,11 @@ class AdhanEvent {
     this.kind = AlertKind.adhan,
     this.sound,
     this.payload,
+    this.label,
   });
+
+  /// اسم الصلاة (الظهر، الجمعة...) لعرضه في العد التنازلي؛ للأذان فقط.
+  final String? label;
 
   final int id;
   final DateTime time;
@@ -419,6 +423,7 @@ class NotificationService {
   Future<void> scheduleAdhan(List<AdhanEvent> events, {required bool withSound, required S t}) async {
     if (!_ready) return;
     await _cancelPrayerAlerts();
+    await _updateCountdown(events, t);
     if (events.isEmpty) return;
 
     final exact = await canScheduleExact();
@@ -451,6 +456,69 @@ class NotificationService {
   }
 
   static const _statusKey = 'alerts_status_v1';
+
+  // ───────────── العد التنازلي للصلاة القادمة (أندرويد) ─────────────
+
+  static const _countdownId = 4500; // داخل نطاق تنبيهات الصلاة فيُلغى ويُعاد عند كل جدولة
+
+  /// إشعار دائم يعرض الوقت المتبقي على الأذان القادم بعدّاد حيّ يعمل حتى والتطبيق مغلق.
+  /// عند حلول الأذان القادم يُجدول تلقائياً عرض الصلاة التي تليه (تنبيه واحد فقط).
+  Future<void> _updateCountdown(List<AdhanEvent> events, S t) async {
+    if (!_ready || !Platform.isAndroid) return;
+    try {
+      final now = DateTime.now();
+      final upcoming = events
+          .where((e) => e.kind == AlertKind.adhan && e.label != null && e.time.isAfter(now))
+          .toList()
+        ..sort((a, b) => a.time.compareTo(b.time));
+      if (upcoming.isEmpty) return;
+      final first = upcoming.first;
+      await _plugin.show(
+        _countdownId,
+        t.countdownTitle(first.label!),
+        t.countdownBody,
+        _countdownDetails(t, first),
+      );
+      if (upcoming.length > 1) {
+        // عند حلول الأذان الأول يُستبدل الإشعار بعدّاد الصلاة التي تليه
+        final later = upcoming[1];
+        await _plugin.zonedSchedule(
+          _countdownId,
+          t.countdownTitle(later.label!),
+          t.countdownBody,
+          tz.TZDateTime.from(first.time, tz.local),
+          _countdownDetails(t, later),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    } catch (e) {
+      debugPrint('NotificationService countdown: $e');
+    }
+  }
+
+  /// تفاصيل الإشعار الدائم: بلا صوت ولا اهتزاز، ولا يُزال بالسحب، ومعه عدّاد حيّ حتى وقت الأذان.
+  NotificationDetails _countdownDetails(S t, AdhanEvent e) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'prayer_countdown',
+        t.countdownChannel,
+        channelDescription: t.countdownChannelDesc,
+        importance: Importance.low,
+        priority: Priority.low,
+        ongoing: true,
+        autoCancel: false,
+        onlyAlertOnce: true,
+        playSound: false,
+        enableVibration: false,
+        category: AndroidNotificationCategory.status,
+        showWhen: true,
+        when: e.time.millisecondsSinceEpoch,
+        usesChronometer: true,
+        chronometerCountDown: true,
+      ),
+    );
+  }
 
   /// آخر جدولة: عدد التنبيهات وأقرب أذان وآخر خطأ (إن وُجد).
   Map<String, dynamic>? get lastStatus {

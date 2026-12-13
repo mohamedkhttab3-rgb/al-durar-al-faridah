@@ -389,6 +389,7 @@ class PrayerController extends ChangeNotifier {
           title: t.adhanTitle(name),
           body: t.adhanBody(_place),
           sound: kind == PrayerKind.fajr ? fajrMuezzin : muezzin,
+          label: name,
         ));
         lastAdhan = time;
         if (d >= extraDays) continue;

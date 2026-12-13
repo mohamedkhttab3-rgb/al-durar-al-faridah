@@ -315,6 +315,10 @@ class S {
   String get adhanChannel => _t('الأذان', 'Adhan');
   String get adhanChannelDesc => _t('تنبيه دخول وقت الصلاة', 'Prayer time alerts');
   String adhanTitle(String prayer) => _t('حان الآن وقت صلاة $prayer', 'It is time for $prayer prayer');
+  String get countdownChannel => _t('العد التنازلي للصلاة', 'Next prayer countdown');
+  String get countdownChannelDesc => _t('الوقت المتبقي على الأذان القادم', 'Time left until the next adhan');
+  String countdownTitle(String prayer) => _t('باقي على صلاة $prayer', 'Time left until $prayer prayer');
+  String get countdownBody => _t('الأذان بعد', 'Adhan in');
   String adhanBody(String place) => place.isEmpty ? _t('حيّ على الصلاة', 'Hayya ‘ala as-salah') : _t('حسب توقيت $place', 'According to $place');
   String get adhanTestTitle => _t('تجربة الأذان', 'Adhan test');
   String get adhanTestBody => _t('هكذا سيظهر تنبيه الأذان.', 'This is how the adhan alert will appear.');
