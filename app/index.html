@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <base href="/al-durar-al-faridah/app/">
+  <meta charset="UTF-8">
+  <!-- مهم للآيفون: بدونه يرسم سفاري والمتصفحات داخل التطبيقات (واتساب…) الصفحة بعرض خاطئ فتنزاح -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="الدُّرَر الفريدة: المصحف والتفسير ومواقيت الصلاة والقبلة والأذكار">
+  <meta name="theme-color" content="#0A4D3C">
+  <!-- iOS: يعمل كتطبيق بعد «إضافة إلى الشاشة الرئيسية» -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="الدرر الفريدة">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="manifest" href="manifest.json">
+  <title>الدُّرَر الفريدة</title>
+  <style>
+    /* اتجاه الصفحة يبقى LTR: Flutter يرسم العربية من اليمين بنفسه، و dir=rtl هنا يزيح الواجهة في سفاري */
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      overscroll-behavior: none; background: #063729; direction: ltr; }
+    #durar-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 18px; color: #E7D3A1; direction: rtl; font-family: -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    #durar-splash img { width: 120px; height: 120px; border-radius: 28px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+    #durar-splash .bar { width: 140px; height: 4px; border-radius: 4px; background: rgba(231,211,161,.2); overflow: hidden; }
+    #durar-splash .bar i { display: block; width: 40%; height: 100%; background: #C9A24B; border-radius: 4px;
+      animation: durar-load 1.1s ease-in-out infinite; }
+    @keyframes durar-load { 0% { transform: translateX(260%); } 100% { transform: translateX(-160%); } }
+  </style>
+  <script>
+    // بوصلة القبلة في المتصفح (تستدعيها نسخة الويب من التطبيق)
+    window.durarCompass = (function () {
+      var handler = null;
+      function stop() {
+        if (!handler) return;
+        window.removeEventListener('deviceorientationabsolute', handler, true);
+        window.removeEventListener('deviceorientation', handler, true);
+        handler = null;
+      }
+      return {
+        request: async function () {
+          try {
+            if (typeof DeviceOrientationEvent === 'undefined') return false;
+            if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+              return (await DeviceOrientationEvent.requestPermission()) === 'granted';
+            }
+            return true;
+          } catch (e) { return false; }
+        },
+        start: function (cb) {
+          stop();
+          var absoluteSeen = false;
+          handler = function (e) {
+            var h = null;
+            if (typeof e.webkitCompassHeading === 'number') {
+              h = e.webkitCompassHeading; // سفاري الآيفون: من الشمال مباشرة
+            } else if (typeof e.alpha === 'number' && (e.type === 'deviceorientationabsolute' || e.absolute === true)) {
+              if (e.type === 'deviceorientationabsolute') absoluteSeen = true;
+              else if (absoluteSeen) return;
+              h = (360 - e.alpha) % 360;
+            }
+            if (h !== null && !isNaN(h)) cb(h);
+          };
+          window.addEventListener('deviceorientationabsolute', handler, true);
+          window.addEventListener('deviceorientation', handler, true);
+        },
+        stop: stop
+      };
+    })();
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('durar-splash');
+      if (s) s.remove();
+    });
+  </script>
+</head>
+<body>
+  <div id="durar-splash">
+    <img src="icons/Icon-512.png" alt="">
+    <div style="font-size:20px;font-weight:700">الدُّرَر الفريدة</div>
+    <div class="bar"><i></i></div>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
